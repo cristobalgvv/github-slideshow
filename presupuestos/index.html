@@ -57,6 +57,7 @@ main{min-width:0;padding-block:calc(22px + env(safe-area-inset-top,0px)) 40px;pa
 .wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 @media (min-width:820px){main{padding-left:28px;padding-right:max(28px,env(safe-area-inset-right,0px))}}
 @media (max-width:819px){
+  .tab{font-size:.62rem!important}
   .app{grid-template-columns:minmax(0,1fr);background:none}
   .nav{position:fixed;z-index:20;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;justify-content:space-around;border-right:0;border-top:1px solid var(--line);
     padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
@@ -83,6 +84,7 @@ main{min-width:0;padding-block:calc(22px + env(safe-area-inset-top,0px)) 40px;pa
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 14px;padding:16px}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
 .field.wide{grid-column:1/-1}
+.field>select.in{flex:none!important}
 .field label{font-size:.75rem;font-weight:600;color:var(--muted);letter-spacing:.02em}
 input.in,select.in,textarea.in{width:100%;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--sunken);min-width:0}
 input[type="date"].in{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-height:43px;line-height:1.3;text-align:left}
@@ -213,6 +215,7 @@ table.t tfoot td{font-weight:650;background:var(--sunken)}
     <button class="tab" data-tab="pres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>Presupuestos</button>
     <button class="tab" data-tab="rubros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h3M14 15h2M8 18h3M14 18h2"/></svg>Rubros (APU)</button>
     <button class="tab" data-tab="insumos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg>Insumos</button>
+    <button class="tab" data-tab="herr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.6 17.2a1.9 1.9 0 0 0 2.7 2.7l5.7-5.7a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.4-.6-.6-2.4z"/></svg>Herramientas</button>
     <button class="tab" data-tab="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
   </nav>
   <main id="main"></main>
@@ -272,7 +275,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 let db=seed();
 const BASES=[{"id":"gpm2019","file":"gpm-2019.json","nombre":"GPM Manabí 2019","corto":"GPM 2019","cat":"inst","entidad":"Gobierno Provincial de Manabí","fecha":"24/07/2019","rubros":601,"insumos":497,"kb":281},{"id":"gpm2024","file":"gpm2024.json","nombre":"GPM Manabí 2024 · Feria de materiales","corto":"GPM 2024","cat":"inst","entidad":"Gobierno Provincial de Manabí","fecha":"04/01/2024","rubros":409,"insumos":385,"kb":196},{"id":"portoviejo","file":"portoviejo.json","nombre":"GADM Portoviejo","corto":"Portoviejo","cat":"inst","entidad":"GAD Municipal de Portoviejo","fecha":"","rubros":2941,"insumos":2876,"kb":1473},{"id":"colta19","file":"colta19.json","nombre":"GADM Colta 2019 · Base referencial","corto":"Colta 2019","cat":"inst","entidad":"GAD Municipal de Colta","fecha":"19/08/2019","rubros":1668,"insumos":1612,"kb":805,"nota":"Muchos materiales vienen sin precio en el original: complétalos en Insumos."},{"id":"colta13","file":"colta13.json","nombre":"GADM Colta 2013 · Base general","corto":"Colta 2013","cat":"inst","entidad":"GAD Municipal de Colta","fecha":"","rubros":409,"insumos":514,"kb":206,"nota":"Muchos materiales vienen sin precio en el original: complétalos en Insumos."},{"id":"sucumbios22","file":"sucumbios22.json","nombre":"GADM Sucumbíos 2022 · Rubros referenciales","corto":"Sucumbíos 2022","cat":"inst","entidad":"GAD Municipal de Sucumbíos","fecha":"23/09/2022","rubros":415,"insumos":697,"kb":250,"nota":"La mayoría de materiales vienen sin precio en el original: complétalos en Insumos."},{"id":"civil17","file":"civil17.json","nombre":"Base civil 2017","corto":"Civil 2017","cat":"gen","entidad":"Base general de obra civil","fecha":"","rubros":1078,"insumos":1267,"kb":603,"nota":"El original no trae la unidad de los rubros."},{"id":"edif1","file":"edif1.json","nombre":"Edificaciones I","corto":"Edificaciones I","cat":"esp","entidad":"GAD Municipal de Lago Agrio","fecha":"","rubros":500,"insumos":450,"kb":235},{"id":"edif2","file":"edif2.json","nombre":"Edificaciones II","corto":"Edificaciones II","cat":"esp","entidad":"GAD Municipal de Lago Agrio","fecha":"","rubros":189,"insumos":229,"kb":85},{"id":"agua","file":"agua.json","nombre":"Agua potable","corto":"Agua potable","cat":"esp","entidad":"GAD Municipal de Lago Agrio","fecha":"","rubros":352,"insumos":389,"kb":148,"nota":"El original no trae la unidad de los rubros."},{"id":"vias","file":"vias.json","nombre":"Vías","corto":"Vías","cat":"esp","entidad":"GAD Municipal de Lago Agrio","fecha":"","rubros":126,"insumos":120,"kb":65},{"id":"elec14","file":"elec14.json","nombre":"Eléctricas 2014","corto":"Eléctricas 2014","cat":"esp","entidad":"","fecha":"28/01/2016","rubros":223,"insumos":390,"kb":124},{"id":"sanit14","file":"sanit14.json","nombre":"Sanitarias 2014","corto":"Sanitarias 2014","cat":"esp","entidad":"","fecha":"28/01/2016","rubros":232,"insumos":254,"kb":118},{"id":"amb14","file":"amb14.json","nombre":"Impacto ambiental y señalización 2014","corto":"Ambiental 2014","cat":"esp","entidad":"","fecha":"28/01/2016","rubros":46,"insumos":61,"kb":21}];
 const BASE_CATS=[['inst','Bases institucionales','Bases de precios de gobiernos provinciales y municipales.'],['esp','Bases por especialidad','Rubros agrupados por tipo de obra.'],['gen','Bases generales','Recopilaciones generales de obra civil.']];
-const baseShort=id=>id?((BASES.find(b=>b.id===id)||{}).corto||id):'Propio';
+const baseMeta=id=>BASES.find(b=>b.id===id)||(db.basesExt||{})[id];
+const baseShort=id=>id?((baseMeta(id)||{}).corto||id):'Propio';
 
 /* ---------- cálculos ---------- */
 const byId=(col,id)=>{if(!IDX)IDX={};let m=IDX[col];if(!m||m.n!==db[col].length||m.a!==db[col]){m=IDX[col]=new Map(db[col].map(x=>[x.id,x]));m.n=db[col].length;m.a=db[col]}return m.get(id)};
@@ -280,6 +284,11 @@ const r5=v=>Math.round((v+Number.EPSILON)*1e5)/1e5;
 function calcRubro(r,ind,ci){
   const S=db.settings,R0=N(r.rend);
   if(ind==null){ind=S.indirectos;if(ci===undefined)ci=S.ci||null}
+  if(r.pf!=null&&!(r.eq||[]).length&&!(r.mo||[]).length&&!(r.mat||[]).length&&!(r.tr||[]).length){
+    /* rubro importado con precio unitario fijo, sin análisis */
+    const pu=r2(N(r.pf)),indP=N(ind),cd=r5(pu/(1+indP/100));
+    return {eq:[],mo:[],mat:[],tr:[],trAuto:[],moT:0,herrP:0,herr:0,eqT:0,matT:0,trT:0,cd,indP,utiP:0,indSoloP:indP,indSolo:r5(pu-cd),uti:0,ind:r5(pu-cd),total:pu,pu,fijo:true};
+  }
   const o={};
   for(const s of ['eq','mo','mat','tr']){
     o[s]=(r[s]||[]).map(l=>{const it=byId(SEC[s],l.ref);const A=N(l.cant),B=it?N(it.precio):0,C=A*B;const R=l.rend!=null?N(l.rend):R0;
@@ -343,6 +352,7 @@ function guessSim(desc){
 const catSim=cat=>CATE[String(cat||'').toUpperCase().replace(/\s+/g,' ').trim()]||'';
 function simCatalog(){if(!db.settings.simbolos)db.settings.simbolos=SIM_DEF.map(([s,d])=>({s,d}));return db.settings.simbolos}
 const simDesc=sm=>(simCatalog().find(x=>x.s===sm)||{}).d||'';
+const simDescP=(p,sm)=>(p&&p.simDesc&&p.simDesc[sm]!=null)?p.simDesc[sm]:simDesc(sm);
 function coef3(rows,key,pref){ /* coeficientes a 3 decimales; la diferencia de redondeo se aplica al primero de la lista que la admite (regla de PUNIS) */
   const tot=rows.reduce((t,x)=>t+x[key],0);if(!tot)return 0;
   rows.forEach(x=>x.coef=Math.round(x[key]/tot*1000)/1000);
@@ -379,15 +389,15 @@ function calcFP(p){
   const cg=new Map();
   for(const m of mo.values()){const sm=catSim(m.it.cat)||('('+(m.it.cat||'sin categoría')+')');const o=cg.get(sm)||{sim:sm,cat:m.it.cat||'',desc:CATE_D[sm]||m.it.cat||m.it.desc,cost:0,horas:0,srh:N(m.it.precio)};
     o.cost+=m.cost;o.horas+=N(m.it.precio)?m.cost/N(m.it.precio):0;cg.set(sm,o)}
-  if(mec){const srh=fpSrhMec(p);const o=cg.get('Z17')||{sim:'Z17',cat:'MM C1',desc:CATE_D.Z17,cost:0,horas:0,srh};o.cost+=mec;o.horas+=srh?mec/srh:0;cg.set('Z17',o)}
+  if(mec){const srh=fpSrhMec(p,[...mo.values()].map(m=>m.it));const o=cg.get('Z17')||{sim:'Z17',cat:'MM C1',desc:CATE_D.Z17,cost:0,horas:0,srh};o.cost+=mec;o.horas+=srh?mec/srh:0;cg.set('Z17',o)}
   const cuad=[...cg.values()].map(o=>({...o,cost:r2(o.cost),horas:r2(o.horas),srh:o.horas?r2(o.cost/o.horas):o.srh})).filter(x=>x.cost)
     .sort((a,b)=>a.sim.localeCompare(b.sim,'es'));
   const horas=coef3(cuad,'horas',(p.fpAdj||{}).c);
   const expr='Pr = Po ('+groups.map(x=>x.coef.toFixed(3)+' '+x.sim+'1/'+x.sim+'o').join(' + ')+')';
-  return {comps,groups,total:r2(total),cuad,horas:r2(horas),cuadCost:r2(cuad.reduce((t,x)=>t+x.cost,0)),expr};
+  return {srhMec:fpSrhMec(p,[...mo.values()].map(m=>m.it)),comps,groups,total:r2(total),cuad,horas:r2(horas),cuadCost:r2(cuad.reduce((t,x)=>t+x.cost,0)),expr};
 }
 const fpDesglose=p=>p.fpDesglose!=null?!!p.fpDesglose:db.settings.desgloseEq!==false;
-function fpSrhMec(p){if(N(p.srhMec))return N(p.srhMec);const op=db.manoObra.find(x=>/^OP C1$/i.test(String(x.cat||'').trim()));return op?N(op.precio):3.93}
+function fpSrhMec(p,its){if(N(p.srhMec))return N(p.srhMec);const g=(L,c)=>(L||[]).find(x=>String(x.cat||'').trim().toUpperCase()===c);const op=g(its,'MM C1')||g(its,'OP C1')||g(db.manoObra,'MM C1')||g(db.manoObra,'OP C1');return op?N(op.precio):3.93}
 const FP_DEF=[['Pr','Valor reajustado del anticipo o de la planilla.'],['Po','Valor del anticipo o de la planilla calculado con las cantidades de obra ejecutadas a los precios unitarios contractuales, descontada la parte proporcional del anticipo, de haberlo pagado.'],
   ['Bo','Sueldos y salarios mínimos de una cuadrilla tipo, fijados por ley o acuerdo ministerial para las correspondientes ramas de actividad, más remuneraciones adicionales y obligaciones patronales, vigentes treinta días antes de la fecha de cierre de presentación de ofertas.'],
   ['B1','Sueldos y salarios mínimos de la misma cuadrilla tipo, con remuneraciones adicionales y obligaciones patronales, vigentes a la fecha de pago del anticipo o de las planillas.'],
@@ -444,7 +454,7 @@ function picker({title,items,onPick,onCreate,createLabel}){
 const baseOk=(x,fb)=>!fb||(fb==='_mine'?!x.base:x.base===fb);
 function baseSelect(id,cur,fn){
   const ids=Object.keys(db.bases);
-  return `<select id="${id}" class="in" style="flex:0 1 230px" aria-label="Base de datos" data-v="${on(fn)}"><option value="">Todas las bases</option><option value="_mine"${cur==='_mine'?' selected':''}>Mis rubros e insumos</option>${BASES.filter(b=>ids.includes(b.id)).map(b=>`<option value="${b.id}"${cur===b.id?' selected':''}>${esc(b.nombre)}</option>`).join('')}</select>`;
+  return `<select id="${id}" class="in" style="flex:0 1 230px" aria-label="Base de datos" data-v="${on(fn)}"><option value="">Todas las bases</option><option value="_mine"${cur==='_mine'?' selected':''}>Mis rubros e insumos</option>${BASES.filter(b=>ids.includes(b.id)).concat(Object.values(db.basesExt||{})).map(b=>`<option value="${b.id}"${cur===b.id?' selected':''}>${esc(b.nombre)}</option>`).join('')}</select>`;
 }
 const ICON_SEARCH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
 
@@ -456,6 +466,7 @@ function render(){
   if(st.tab==='pres')h=st.presId?(st.sub==='fp'?viewFP():st.sub==='crono'?viewCrono():st.sub==='ins'?viewInsP():st.sub==='vae'?viewVAE():viewPres()):viewPresList();
   else if(st.tab==='rubros')h=st.rubroId?viewRubro():viewRubroList();
   else if(st.tab==='insumos')h=viewInsumos();
+  else if(st.tab==='herr')h=viewHerr();
   else h=viewAjustes();
   main.innerHTML=`<div class="wrap">${!storageOK?'<div class="banner">Este navegador no permite guardar datos aquí. Usa <b>Ajustes → Exportar respaldo</b> antes de cerrar.</div>':''}${h}</div>`;
   if(!modal.hidden)drawModal();
@@ -549,12 +560,12 @@ function viewFP(){
     <div class="actions"><button class="btn" data-c="${on(()=>printFP(p))}">Imprimir / PDF</button><button class="btn" data-c="${on(()=>{navigator.clipboard&&navigator.clipboard.writeText(f.expr).then(()=>toast('Fórmula copiada'),()=>toast('No se pudo copiar'))})}">Copiar fórmula</button></div></div>
   <div class="panel"><div class="form">
     <div class="field"><label for="fp-d">Desglose de equipo</label><select id="fp-d" class="in" data-v="${on(change(v=>{p.fpDesglose=v==='1'}))}"><option value="1"${fpDesglose(p)?' selected':''}>Sí: 52 % equipo, 26 % repuestos, 8 % combustible, 3 % varios, 11 % mecánico</option><option value="0"${fpDesglose(p)?'':' selected'}>No: equipo 100 %</option></select></div>
-    ${fpDesglose(p)?`<div class="field"><label for="fp-m">Costo hora del mecánico (S.R.H.)</label><input id="fp-m" class="in" inputmode="decimal" value="${fm(fpSrhMec(p))}" data-v="${on(change(v=>{p.srhMec=N(v)||null}))}"></div>`:''}
+    ${fpDesglose(p)?`<div class="field"><label for="fp-m">Costo hora del mecánico (S.R.H.)</label><input id="fp-m" class="in" inputmode="decimal" value="${fm(f.srhMec)}" data-v="${on(change(v=>{p.srhMec=N(v)||null}))}"></div>`:''}
   </div></div>
   ${f.total?`<div class="panel"><div class="fp-expr" id="fp-expr">${esc(f.expr)}</div>
     <div class="tbl"><table class="t"><thead><tr><th>Símbolo</th><th>Descripción</th><th class="num">Costo directo</th><th class="num">Coeficiente</th><th style="width:22%"></th></tr></thead><tbody>
-    ${f.groups.map(x=>{const it=db.settings.simbolos.find(y=>y.s===x.sim);return `<tr><td><b>${esc(x.sim)}</b></td>
-      <td class="desc"><input class="cell" aria-label="Descripción del símbolo ${esc(x.sim)}" value="${esc(it?it.d:'')}" placeholder="Escribe la descripción" data-v="${on(change(v=>{const o=db.settings.simbolos.find(y=>y.s===x.sim);if(o)o.d=v;else db.settings.simbolos.push({s:x.sim,d:v})}))}"></td>
+    ${f.groups.map(x=>{return `<tr><td><b>${esc(x.sim)}</b></td>
+      <td class="desc"><input class="cell" aria-label="Descripción del símbolo ${esc(x.sim)}" value="${esc(simDescP(p,x.sim))}" placeholder="Escribe la descripción" data-v="${on(change(v=>{if(p.simDesc&&x.sim in p.simDesc){p.simDesc[x.sim]=v;return}const o=db.settings.simbolos.find(y=>y.s===x.sim);if(o)o.d=v;else db.settings.simbolos.push({s:x.sim,d:v})}))}"></td>
       <td class="num">${fm(x.cost)}</td><td class="num"><b>${x.coef.toFixed(3)}</b>${x.ajuste?`<br><span class="muted" style="font-size:.72rem">ajuste ${x.ajuste>0?'+':''}${x.ajuste.toFixed(3)}</span>`:''}</td>
       <td><div class="bar-mini" style="width:${Math.max(1,x.coef*100)}%"></div></td></tr>`}).join('')}</tbody>
     <tfoot><tr><td></td><td>Total</td><td class="num">${fm(f.total)}</td><td class="num">1.000</td><td></td></tr></tfoot></table></div>${adjSel('f',f.groups)}</div>
@@ -803,6 +814,203 @@ function exportVAECSV(p){
   L.push([],['','','VAE ponderado de la oferta','','','','',n(x.tot),n(x.vae)]);
   giveFile('vae-'+slug(p.nombre)+'.csv','\ufeff'+L.map(r=>r.map(q).join(';')).join('\r\n'),'text/csv');
 }
+/* ---------- herramientas (etapa 5) ---------- */
+const ht={pt:'materiales',pfb:'',pq:'',pp:'',pdec:2,rs:'',rfb:'',rq:'',rk:'rend',rp:'',it:'materiales',iold:null,inew:null,ifac:'1',isc:'',co:'',cd:''};
+function snap(label,objs){db.undo={label,fecha:new Date().toLocaleString('es-EC'),snaps:objs.map(([col,o])=>[col,JSON.parse(JSON.stringify(o))])}}
+function undo(){const u=db.undo;if(!u)return;for(const [col,o] of u.snaps){const i=db[col].findIndex(x=>x.id===o.id);if(i>=0)db[col][i]=o;else if(col==='presupuestos')db[col].push(o)}
+  if(u.created)for(const [col,id] of u.created)db[col]=db[col].filter(x=>x.id!==id);delete db.undo;save();render();toast('Cambio deshecho')}
+const hasTxt=(x,q)=>!q||norm(x.cod+' '+x.desc).includes(norm(q));
+function priceTargets(){const cols=ht.pt==='todos'?['materiales','equipos','manoObra']:ht.pt==='transp'?['materiales']:[ht.pt];
+  const out=[];for(const c of cols)for(const x of db[c])if(baseOk(x,ht.pfb)&&hasTxt(x,ht.pq)&&(ht.pt!=='transp'||N(x.transp)))out.push([c,x]);return out}
+function rubroTargets(){let rs=db.rubros.filter(r=>baseOk(r,ht.rfb)&&hasTxt(r,ht.rq));
+  if(ht.rs){const p=byId('presupuestos',ht.rs);const ids=new Set((p?p.items:[]).map(i=>i.rubroId));rs=rs.filter(r=>ids.has(r.id))}return rs}
+function presOpts(cur,first){return `<option value="">${first}</option>`+db.presupuestos.map(p=>`<option value="${p.id}"${p.id===cur?' selected':''}>${esc(p.nombre)}</option>`).join('')}
+function viewHerr(){
+  const set=(k,re)=>on(v=>{ht[k]=v;if(re!==false)render()});
+  const pt=priceTargets(),rt=rubroTargets();
+  const kindLbl={materiales:'Materiales',equipos:'Equipos',manoObra:'Mano de obra',transp:'Transporte de materiales',todos:'Materiales, equipos y mano de obra'};
+  const io=ht.iold&&byId(ht.it,ht.iold),inw=ht.inew&&byId(ht.it,ht.inew);
+  const useIn=io?db.rubros.filter(r=>(r[{materiales:'mat',equipos:'eq',manoObra:'mo'}[ht.it]]||[]).some(l=>l.ref===io.id)).filter(r=>{if(!ht.isc)return true;const p=byId('presupuestos',ht.isc);return p&&p.items.some(i=>i.rubroId===r.id)}):[];
+  return `<div class="bar"><div class="grow"><h1>Herramientas</h1><div class="muted">Cambios en bloque, reemplazos, copias e importación desde Excel y PUNIS.</div></div></div>
+  ${db.undo?`<div class="banner">Último cambio: <b>${esc(db.undo.label)}</b> (${esc(db.undo.fecha)}). <a class="link" data-c="${on(()=>ask('¿Deshacer «'+db.undo.label+'»?','Deshacer',undo,false))}">Deshacer</a></div>`:''}
+
+  <div class="panel"><div class="panel-h"><h2>Ajustar precios en bloque</h2></div><div class="form">
+    <div class="field"><label for="h-pt">Insumos</label><select id="h-pt" class="in" data-v="${set('pt')}">${Object.entries(kindLbl).map(([k,l])=>`<option value="${k}"${k===ht.pt?' selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="field"><label for="fb-h1">Base</label>${baseSelect('fb-h1',ht.pfb,set('pfb'))}</div>
+    <div class="field"><label for="h-pq">Que contengan (opcional)</label><input id="h-pq" class="in" value="${esc(ht.pq)}" placeholder="Ej. pétreos" data-v="${set('pq')}"></div>
+    <div class="field"><label for="h-pp">Variación %</label><input id="h-pp" class="in" inputmode="decimal" value="${esc(ht.pp)}" placeholder="Ej. 5 o -3" data-v="${set('pp')}"></div>
+    <div class="field"><label for="h-pd">Decimales</label><select id="h-pd" class="in" data-v="${set('pdec')}">${[2,3,4].map(d=>`<option${+ht.pdec===d?' selected':''}>${d}</option>`).join('')}</select></div>
+  </div><div class="actions" style="padding:0 16px 16px"><span class="muted" style="align-self:center">${pt.length} insumo${pt.length===1?'':'s'} afectado${pt.length===1?'':'s'}</span>
+    <button class="btn primary" data-c="${on(()=>{const k=N(ht.pp);if(!k||!pt.length){toast('Indica la variación y revisa el filtro.');return}
+      ask('¿'+(k>0?'Subir':'Bajar')+' '+fm(Math.abs(k))+' % el precio de '+pt.length+' insumos?','Aplicar',()=>{snap('Precios '+(k>0?'+':'')+fm(k)+' % en '+pt.length+' insumos',pt);const f=1+k/100,d=+ht.pdec,m=10**d;
+        pt.forEach(([c,x])=>{if(ht.pt==='transp')x.transp=Math.round(N(x.transp)*f*m)/m;else x.precio=Math.round(N(x.precio)*f*m)/m});ht.pp='';save();render();toast('Precios actualizados')},false)})}">Aplicar</button></div></div>
+
+  <div class="panel"><div class="panel-h"><h2>Ajustar rendimientos o cantidades en bloque</h2></div><div class="form">
+    <div class="field"><label for="h-rk">Qué ajustar</label><select id="h-rk" class="in" data-v="${set('rk')}"><option value="rend"${ht.rk==='rend'?' selected':''}>Rendimiento R (equipo y mano de obra)</option><option value="mat"${ht.rk==='mat'?' selected':''}>Cantidades de materiales</option><option value="eqmo"${ht.rk==='eqmo'?' selected':''}>Cantidades de equipo y mano de obra</option></select></div>
+    <div class="field"><label for="h-rs">Rubros del presupuesto</label><select id="h-rs" class="in" data-v="${set('rs')}">${presOpts(ht.rs,'Todos los rubros')}</select></div>
+    <div class="field"><label for="fb-h2">Base</label>${baseSelect('fb-h2',ht.rfb,set('rfb'))}</div>
+    <div class="field"><label for="h-rq">Que contengan (opcional)</label><input id="h-rq" class="in" value="${esc(ht.rq)}" data-v="${set('rq')}"></div>
+    <div class="field"><label for="h-rp">Variación %</label><input id="h-rp" class="in" inputmode="decimal" value="${esc(ht.rp)}" placeholder="Ej. 10 o -5" data-v="${set('rp')}"></div>
+  </div><div class="actions" style="padding:0 16px 16px"><span class="muted" style="align-self:center">${rt.length} rubro${rt.length===1?'':'s'} afectado${rt.length===1?'':'s'}</span>
+    <button class="btn primary" data-c="${on(()=>{const k=N(ht.rp);if(!k||!rt.length){toast('Indica la variación y revisa el filtro.');return}
+      ask('¿Ajustar '+fm(k)+' % en '+rt.length+' rubros?','Aplicar',()=>{snap((ht.rk==='rend'?'Rendimientos ':'Cantidades ')+(k>0?'+':'')+fm(k)+' % en '+rt.length+' rubros',rt.map(r=>['rubros',r]));const f=1+k/100,R5=v=>Math.round(v*f*1e5)/1e5;
+        rt.forEach(r=>{if(ht.rk==='rend'){r.rend=R5(N(r.rend));[...r.eq,...r.mo].forEach(l=>{if(l.rend!=null)l.rend=R5(N(l.rend))})}else if(ht.rk==='mat')r.mat.forEach(l=>l.cant=R5(N(l.cant)));else [...r.eq,...r.mo].forEach(l=>l.cant=R5(N(l.cant)))});ht.rp='';save();render();toast('Rubros actualizados')},false)})}">Aplicar</button></div></div>
+
+  <div class="panel"><div class="panel-h"><h2>Reemplazar un insumo en los rubros</h2></div><div class="form">
+    <div class="field"><label for="h-it">Tipo</label><select id="h-it" class="in" data-v="${on(v=>{ht.it=v;ht.iold=ht.inew=null;render()})}">${[['materiales','Material'],['equipos','Equipo'],['manoObra','Mano de obra']].map(([k,l])=>`<option value="${k}"${k===ht.it?' selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="field"><label>Insumo actual</label><button class="btn" style="justify-content:flex-start;overflow:hidden" data-c="${on(()=>picker({title:'Insumo a reemplazar',items:()=>db[ht.it].map(x=>({...x,right:money(N(x.precio))})),onPick:x=>{ht.iold=x.id;render()}}))}">${io?esc(io.desc):'Elegir…'}</button></div>
+    <div class="field"><label>Reemplazar por</label><button class="btn" style="justify-content:flex-start;overflow:hidden" data-c="${on(()=>picker({title:'Nuevo insumo',items:()=>db[ht.it].map(x=>({...x,right:money(N(x.precio))})),onPick:x=>{ht.inew=x.id;render()}}))}">${inw?esc(inw.desc):'Elegir…'}</button></div>
+    <div class="field"><label for="h-if">Factor de cantidad</label><input id="h-if" class="in" inputmode="decimal" value="${esc(ht.ifac)}" data-v="${set('ifac')}"></div>
+    <div class="field"><label for="h-isc">Solo en el presupuesto</label><select id="h-isc" class="in" data-v="${set('isc')}">${presOpts(ht.isc,'Todos los rubros')}</select></div>
+  </div><div class="actions" style="padding:0 16px 16px"><span class="muted" style="align-self:center">${io?useIn.length+' rubro'+(useIn.length===1?'':'s')+' lo usan':'Elige los dos insumos'}</span>
+    <button class="btn primary" data-c="${on(()=>{if(!io||!inw||io===inw||!useIn.length){toast('Elige dos insumos distintos; el actual debe estar en algún rubro.');return}
+      ask('¿Reemplazar «'+io.desc+'» por «'+inw.desc+'» en '+useIn.length+' rubros?','Reemplazar',()=>{snap('Reemplazo de «'+io.desc+'»',useIn.map(r=>['rubros',r]));const k={materiales:'mat',equipos:'eq',manoObra:'mo'}[ht.it],f=N(ht.ifac)||1;
+        useIn.forEach(r=>r[k].forEach(l=>{if(l.ref===io.id){l.ref=inw.id;l.cant=Math.round(N(l.cant)*f*1e5)/1e5}}));ht.iold=null;save();render();toast('Insumo reemplazado')},false)})}">Reemplazar</button></div></div>
+
+  <div class="panel"><div class="panel-h"><h2>Copiar rubros entre presupuestos</h2></div><div class="form">
+    <div class="field"><label for="h-co">Desde</label><select id="h-co" class="in" data-v="${set('co')}">${presOpts(ht.co,'Elegir presupuesto…')}</select></div>
+    <div class="field"><label for="h-cd">Hacia</label><select id="h-cd" class="in" data-v="${set('cd')}">${presOpts(ht.cd,'Nuevo presupuesto')}</select></div>
+  </div><div class="actions" style="padding:0 16px 16px"><span class="muted" style="align-self:center">Se copian capítulos, rubros y cantidades al final del destino.</span>
+    <button class="btn primary" data-c="${on(()=>{const o=byId('presupuestos',ht.co);if(!o){toast('Elige el presupuesto de origen.');return}
+      let d=byId('presupuestos',ht.cd);if(d===o){toast('Origen y destino deben ser distintos.');return}
+      if(d)snap('Copia de rubros a «'+d.nombre+'»',[['presupuestos',d]]);
+      if(!d){d={id:uid(),nombre:o.nombre+' (copia de rubros)',cliente:o.cliente,ubicacion:o.ubicacion,fecha:today(),indirectos:o.indirectos,ci:o.ci?{...o.ci}:undefined,iva:o.iva,items:[]};db.presupuestos.push(d);db.undo={label:'Nuevo presupuesto «'+d.nombre+'»',fecha:new Date().toLocaleString('es-EC'),snaps:[],created:[['presupuestos',d.id]]}}
+      o.items.forEach(i=>d.items.push({...JSON.parse(JSON.stringify(i)),id:uid()}));save();st.presId=d.id;st.tab='pres';st.sub=null;render();toast('Rubros copiados')})}">Copiar</button></div></div>
+
+  <div class="panel"><div class="panel-h"><h2>Importar presupuesto desde Excel</h2></div>
+    <p class="note" style="padding:12px 16px 0">Archivo .xlsx, .xls o .csv con columnas de código, descripción, unidad, cantidad y precio unitario (los nombres se detectan solos). Los rubros que coinciden por código o descripción con tus bases usan su análisis; los demás se crean con el precio del archivo.</p>
+    <div class="actions" style="padding:12px 16px 16px"><button class="btn primary" data-c="${on(()=>pickFile('.xlsx,.xls,.csv',importExcel))}">Elegir archivo de Excel</button></div></div>
+
+  <div class="panel"><div class="panel-h"><h2>Importar base o proyecto de PUNIS</h2></div>
+    <p class="note" style="padding:12px 16px 0">Comprime la carpeta del proyecto o de la base de PUNIS en un .zip (en el iPad: app Archivos → mantén presionada la carpeta → Comprimir) y elígelo aquí. Si el .zip trae varias carpetas, eliges cuáles importar. Los proyectos crean una base con sus rubros y un presupuesto con capítulos, cantidades, indirectos, cronograma y símbolos de la fórmula.</p>
+    <div class="actions" style="padding:12px 16px 16px"><button class="btn primary" data-c="${on(()=>pickFile('.zip',importPunisZip))}">Elegir archivo .zip</button></div></div>`;
+}
+function pickFile(accept,fn){const i=document.createElement('input');i.type='file';i.accept=accept;i.onchange=()=>{const f=i.files[0];if(f)fn(f)};i.click()}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('No se pudo cargar '+src));document.head.appendChild(s)})}
+const XLSX_SRC='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',JSZIP_SRC='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+
+/* --- importar desde Excel --- */
+async function importExcel(file){
+  try{
+    if(!window.XLSX){toast('Preparando el lector de Excel…');await loadScript(XLSX_SRC)}
+    const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+    let h=-1,col={};
+    for(let i=0;i<Math.min(rows.length,40);i++){const r=rows[i].map(c=>norm(c));const d=r.findIndex(c=>c.startsWith('descrip'));
+      if(d>=0&&r.some(c=>c.startsWith('cant'))){h=i;r.forEach((c,k)=>{if(c.startsWith('descrip'))col.d=k;else if(/^unid/.test(c))col.u=k;else if(c.startsWith('cant'))col.q=k;
+        else if(/unit|p\.?\s*u|precio/.test(c)&&col.p==null)col.p=k;else if(/^(cod|rubro|item|n[°o.]|no\.?$)/.test(c)&&col.c==null)col.c=k});break}}
+    if(h<0||col.d==null||col.q==null){toast('No encontré una fila de títulos con «Descripción» y «Cantidad».');return}
+    const items=[];
+    for(const r of rows.slice(h+1)){const d=String(r[col.d]||'').trim();if(!d)continue;if(/^(sub)?total|^iva|^son[: ]/i.test(d))break;
+      const q=N(r[col.q]),pu=col.p!=null?N(r[col.p]):0;
+      if(!q&&!pu)items.push({g:d});else items.push({cod:col.c!=null?String(r[col.c]||'').trim():'',d,u:col.u!=null?String(r[col.u]||'').trim():'',q,pu})}
+    const byCod=new Map(),byDesc=new Map();db.rubros.forEach(r=>{if(r.cod)byCod.set(norm(r.cod)+'|'+norm(r.unidad),r);byDesc.set(norm(r.desc)+'|'+norm(r.unidad),r)});
+    let match=0;items.forEach(it=>{if(it.g)return;it.r=(it.cod&&byCod.get(norm(it.cod)+'|'+norm(it.u)))||byDesc.get(norm(it.d)+'|'+norm(it.u));if(it.r)match++});
+    const n=items.filter(i=>!i.g).length;let nombre=file.name.replace(/\.[^.]+$/,'');
+    openModal(()=>`<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-h"><h2 style="flex:1">Importar presupuesto</h2><button class="icon-btn" aria-label="Cerrar" data-c="${on(closeModal)}">✕</button></div>
+      <div class="sheet-b"><div class="form"><div class="field wide"><label for="ix-n">Nombre del presupuesto</label><input id="ix-n" class="in" value="${esc(nombre)}" data-i="${on(v=>{nombre=v})}"></div></div>
+      <p style="padding:0 16px">${n} rubros y ${items.length-n} capítulos encontrados.<br><b>${match}</b> coinciden con rubros de tus bases y usarán su análisis; <b>${n-match}</b> se crearán con el precio unitario del archivo.</p>
+      <div class="list">${items.slice(0,40).map(i=>i.g?`<div class="row" style="cursor:default"><span class="t1">${esc(i.g)}</span><span></span></div>`:`<div class="row" style="cursor:default"><span><span class="t1" style="font-weight:500">${esc(i.d)}</span><br><span class="t2">${esc(i.u)} · ${fm(i.q)} · ${i.r?'<span class="pill ok">con análisis</span>':'<span class="pill">precio fijo '+fm(i.pu)+'</span>'}</span></span><span></span></div>`).join('')}${items.length>40?'<div class="empty">…</div>':''}</div></div>
+      <div class="sheet-f"><button class="btn" data-c="${on(closeModal)}">Cancelar</button><button class="btn primary" data-c="${on(()=>{
+        const p={id:uid(),nombre:nombre||'Importado',cliente:'',ubicacion:'',fecha:today(),indirectos:null,iva:null,items:[]};
+        items.forEach(it=>{if(it.g){p.items.push({id:uid(),grupo:it.g});return}let r=it.r;
+          if(!r){r={id:uid(),cod:it.cod||nextCode('rubros','R'),desc:it.d,unidad:it.u,rend:1,eq:[],mo:[],mat:[],tr:[],pf:it.pu,esp:'Importado de Excel'};db.rubros.push(r)}
+          p.items.push({id:uid(),rubroId:r.id,cant:it.q})});
+        db.presupuestos.push(p);closeModal();save();st.tab='pres';st.presId=p.id;st.sub=null;render();toast('Presupuesto importado')})}">Importar</button></div></div>`);
+  }catch(e){toast('No se pudo leer el archivo: '+(e.message||e))}
+}
+
+/* --- importar desde PUNIS (.zip con carpetas de PUNIS) --- */
+const pnum=t=>{const x=parseFloat(String(t).trim().replace(',','.'));return isFinite(x)?x:0};
+const pisnum=t=>/^-?\d*[.,]?\d+$/.test(String(t).trim());
+function pSplit(tokens){let k=tokens.length;while(k>0&&pisnum(tokens[k-1]))k--;const nums=tokens.slice(k);return [tokens.slice(0,k).join(' '),nums.length?pnum(nums[0]):0]}
+const lines=t=>t?t.replace(/\r\n?/g,'\n').split('\n'):[];
+function punisConvert(F,bid,nombre){
+  const rd=f=>lines(F[f]);const mats=[],eqs=[],mos=[];
+  const M=rd('MATERIAL'),T=rd('TRANSP');
+  M.forEach((l,i)=>{if(!l.trim())return;const d=l.slice(0,120).trim(),rest=l.slice(120).trim().split(/\s+/).filter(Boolean);if(!rest.length)return;const [u,pr]=pSplit(rest);mats.push({desc:d,unidad:u,precio:pr,transp:T[i]&&T[i].trim()?pnum(T[i]):0})});
+  rd('EQUIPO').forEach(l=>{if(!l.trim())return;const t=l.trim().split(/\s+/);let k=t.length;while(k>0&&pisnum(t[k-1]))k--;if(k===t.length)return;eqs.push({desc:(k===0?l.slice(0,40):t.slice(0,k).join(' ')).trim(),precio:pnum(t[k])})});
+  rd('SALARIOS').forEach(l=>{if(!l.trim()||l.length<32)return;const [c,pr]=pSplit(l.slice(30).trim().split(/\s+/));mos.push({desc:l.slice(0,30).trim(),cat:c,precio:pr})});
+  const meta={};(rd('DATOSXLT').length?rd('DATOSXLT'):rd('DATOSXL')).forEach(l=>{const m=l.match(/^(.*?)\s{2,}(\S+)\s+(\S*)\s*$/);if(m&&l.trim()){meta[m[2]]={desc:m[1].trim(),cpc:m[3]}}});
+  const datosw=rd('DATOSW').filter(l=>l.trim());
+  const mk=new Map(),ek=new Map(),ok=new Map();mats.forEach((m,i)=>{const k=m.desc+'|'+m.unidad;if(!mk.has(k))mk.set(k,i);if(!mk.has(m.desc))mk.set(m.desc,i)});eqs.forEach((e,i)=>ek.set(e.desc,i));mos.forEach((m,i)=>ok.set(m.desc,i));
+  const rub={};
+  for(const f of Object.keys(F)){
+    const L=lines(F[f]);if(L.length<2||!/^\s*\d+\s+\d+\s+\d+\s*$/.test(L[0])||L[1].length<55)continue;
+    try{const c=L[0].trim().split(/\s+/).map(Number),s=L[1];let q=55;const r={fid:f,cod:s.slice(50,55).trim(),spec:s.slice(0,50).trim(),mat:[],eq:[],mo:[]};
+      for(let i=0;i<c[0];i++){const x=s.slice(q,q+137);q+=137;const d=x.slice(0,120).trim(),rest=x.slice(120).trim().split(/\s+/).filter(Boolean);const u=rest.length>1?rest[0]:'';
+        if(!mk.has(d)){mats.push({desc:d,unidad:u,precio:0,transp:0});mk.set(d,mats.length-1)}r.mat.push([mk.has(d+'|'+u)?mk.get(d+'|'+u):mk.get(d),rest.length?pnum(rest[rest.length-1]):0])}
+      for(let i=0;i<c[1];i++){const x=s.slice(q,q+51);q+=51;const t=x.trim().split(/\s+/),R=pnum(t.pop()),a=pnum(t.pop()),d=t.join(' ').trim();if(!ek.has(d)){eqs.push({desc:d,precio:0});ek.set(d,eqs.length-1)}r.eq.push([ek.get(d),a,R])}
+      for(let i=0;i<c[2];i++){const x=s.slice(q,q+56);q+=56;const d=x.slice(0,30).trim(),t=x.slice(30).trim().split(/\s+/),R=pnum(t.pop()),a=pnum(t.pop());if(!ok.has(d)){mos.push({desc:d,cat:t.join(' '),precio:0});ok.set(d,mos.length-1)}r.mo.push([ok.get(d),a,R])}
+      const t=s.slice(q);r.nota=t.slice(0,66).trim();const tt=t.slice(66).trim().split(/\s+/);r.hm=tt[0]&&/^\d+(\.\d+)?$/.test(tt[0])?pnum(tt[0]):0;rub[f]=r}catch(e){}
+  }
+  const xl=(rd('DATOSXLT').length?rd('DATOSXLT'):rd('DATOSXL')).filter(l=>l.trim()),aligned=xl.length===datosw.length,items=[];
+  datosw.forEach((l,li)=>{let fid=l.slice(0,5).trim();
+    if(!fid||!l.slice(5,10).trim()){const g=l.slice(10).trim().replace(/\s+0(\s+0)?\s*$/,'').trim();if(g)items.push({g});return}
+    if(!rub[fid]&&rub[l.slice(5,10).trim()])fid=l.slice(5,10).trim();
+    const rest=l.slice(65).trim().split(/\s+/).filter(Boolean);
+    if(rub[fid]){const r=rub[fid];if(r.unidad==null)r.unidad=l.slice(60,65).trim();if(r.desc_w==null)r.desc_w=l.slice(10,60).trim();
+      if(aligned){const m=xl[li].match(/^(.*?)\s{2,}\S+(\s+\S*)?\s*$/);if(m)r.desc_x=m[1].trim();const mc=xl[li].match(/\s(\d{6,})\s*$/);if(mc)r.cpc_x=mc[1]}}
+    if(rest.length)items.push({fid,q:pnum(rest[0])})});
+  const vae={};rd('SIMB_VAE').forEach(l=>{if(l.length<130)return;const cpc=l.slice(125,140).trim(),t=l.slice(140,142).trim(),v=l.slice(142,151).trim();if(!cpc&&!v)return;vae[l.slice(0,120).trim()]=[cpc,t,v?Math.round(pnum(v)*1e6)/1e4:null]});
+  const addv=o=>{const v=vae[o.desc];if(v){if(v[0])o.cpc=v[0];if(v[1])o.cpcT=v[1];if(v[2]!=null)o.vae=v[2]}return o};
+  const pre=bid,out={materiales:[],equipos:[],manoObra:[],rubros:[]},pad=n=>String(n).padStart(3,'0');
+  mats.forEach((m,i)=>{const o={id:pre+'-ma-'+(i+1),cod:'MA-'+pad(i+1),desc:m.desc,unidad:m.unidad,precio:m.precio};if(m.transp)o.transp=m.transp;out.materiales.push(addv(o))});
+  eqs.forEach((e,i)=>out.equipos.push(addv({id:pre+'-eq-'+(i+1),cod:'EQ-'+pad(i+1),desc:e.desc,unidad:'hora',precio:e.precio})));
+  mos.forEach((m,i)=>out.manoObra.push(addv({id:pre+'-mo-'+(i+1),cod:'MO-'+pad(i+1),desc:m.desc,cat:m.cat,unidad:'hora',precio:m.precio})));
+  const ids=new Set();datosw.forEach(l=>{const a=l.slice(0,5).trim(),b=l.slice(5,10).trim();if(a)ids.add(a);if(b)ids.add(b)});
+  for(const f of Object.keys(rub).sort((a,b)=>(/^\d+$/.test(a)&&/^\d+$/.test(b))?a-b:a.localeCompare(b))){
+    if(ids.size&&!ids.has(f))continue;const x=rub[f],mt=meta[f]||{};
+    const cnt={};[...x.eq,...x.mo].forEach(l=>cnt[l[2]]=(cnt[l[2]]||0)+1);const R0=Object.keys(cnt).length?+Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0]:1;
+    const ln=(ref,a,R)=>R===R0?{ref,cant:a}:{ref,cant:a,rend:R};
+    const r={id:pre+'-r-'+f,cod:x.cod||f,desc:x.desc_x||mt.desc||x.desc_w||('Rubro '+f),unidad:x.unidad||'',rend:R0,hm:x.hm,
+      eq:x.eq.map(([i,a,R])=>ln(pre+'-eq-'+(i+1),a,R)),mo:x.mo.map(([i,a,R])=>ln(pre+'-mo-'+(i+1),a,R)),mat:x.mat.map(([i,a])=>({ref:pre+'-ma-'+(i+1),cant:a})),tr:[]};
+    if(x.spec)r.spec=x.spec;if(x.cpc_x||mt.cpc)r.cpc=x.cpc_x||mt.cpc;if(x.nota)r.esp=x.nota;out.rubros.push(r)}
+  const used=new Set();out.rubros.forEach(r=>['mat','eq','mo'].forEach(k=>r[k].forEach(l=>used.add(l.ref))));
+  ['materiales','equipos','manoObra'].forEach(k=>out[k]=out[k].filter(x=>used.has(x.id)));
+  const tit=rd('TITULOPU').map(t=>t.trim()),civ=rd('CIDESGLO').filter(v=>v.trim()).map(pnum);
+  const keys=['dir','adm','loc','veh','ser','pro','gar','seg','fin','sso','fis','ir','l153','art10','otr','uti','tim'],ci={};keys.forEach((k,i)=>{if(civ[i])ci[k]=civ[i]});
+  out.ciTotal=tit[4]?pnum(tit[4]):0;out.ci=Math.abs(Object.values(ci).reduce((a,b)=>a+b,0)-out.ciTotal)<0.01?ci:null;
+  out.titulo=tit;out.desglose=/^(true|verdadero)$/i.test((rd('DESGLOSE')[0]||'').trim());out.items=items;
+  out.crono=rd('CROCANCOS').filter(l=>l.trim()).map(l=>l.trim().split(/\s+/).map(pnum));out.per=(rd('PERIODOSCC')[0]||'').trim().split(/\s+/).map(pnum);
+  out.simbolos=(F.SIMBOLOS||'').trim().split(/\s+/).filter(Boolean);out.matfp=rd('MATERIALFP').filter(l=>l.trim()).map(l=>l.slice(0,120).trim());
+  out.formula=rd('FORMULAXL').filter(l=>l.trim()).map(l=>[l.slice(0,3).trim(),l.slice(3,103).trim()]);
+  return out;
+}
+async function importPunisZip(file){
+  try{
+    if(!window.JSZip){toast('Preparando el lector de .zip…');await loadScript(JSZIP_SRC)}
+    const zip=await JSZip.loadAsync(file),dirs={};
+    zip.forEach((path,e)=>{if(e.dir||/(^|\/)(__MACOSX|\._)/.test(path))return;const i=path.lastIndexOf('/'),d=i<0?'':path.slice(0,i),n=path.slice(i+1);(dirs[d]=dirs[d]||[]).push([n,e])});
+    const cands=Object.entries(dirs).filter(([d,fs])=>fs.some(([n])=>n==='DATOSW')&&fs.some(([n])=>n==='MATERIAL'||n==='SALARIOS'));
+    if(!cands.length){toast('El .zip no contiene carpetas de PUNIS (no encontré los archivos DATOSW y MATERIAL).');return}
+    const dec=new TextDecoder('windows-1252');
+    const go=async([d,fs])=>{
+      const F={};for(const [n,e] of fs){if(/\.(xlsx?|xlsm|zip|pdf|exe|ico|png|jpg)$/i.test(n)||(e._data&&e._data.uncompressedSize>400000))continue;F[n]=dec.decode(await e.async('uint8array'))}
+      const name=(d.split('/').pop()||file.name.replace(/\.zip$/i,'')).trim(),bid='imp'+Date.now().toString(36);
+      const B=punisConvert(F,bid,name);if(!B.rubros.length){toast('«'+name+'» no tiene rubros.');return}
+      for(const col of ['materiales','equipos','manoObra','rubros'])B[col].forEach(x=>{x.base=bid;db[col].push(x)});
+      db.bases[bid]=today();db.basesExt=db.basesExt||{};db.basesExt[bid]={id:bid,nombre:name,corto:name.slice(0,18),rubros:B.rubros.length,fecha:today()};
+      const qs=B.items.filter(i=>!i.g),isProj=B.items.some(i=>i.g)||qs.some(i=>i.q!==1);let p=null;
+      if(isProj){
+        p={id:uid(),nombre:B.titulo[1]||name,cliente:B.titulo[0]||'',ubicacion:B.titulo[2]||'',fecha:today(),indirectos:B.ciTotal||null,iva:null,items:[]};
+        if(B.ci)p.ci=B.ci;p.fpDesglose=B.desglose;const pct={};
+        B.items.forEach((it,k)=>{if(it.g){p.items.push({id:uid(),grupo:it.g});return}if(!byId('rubros',bid+'-r-'+it.fid))return;const id=uid();p.items.push({id,rubroId:bid+'-r-'+it.fid,cant:it.q});if(B.crono[k]&&B.crono[k].some(Boolean))pct[id]=B.crono[k]});
+        const n=Math.max(0,...B.crono.map(r=>r.length));if(n&&Object.keys(pct).length)p.crono={n,dur:B.per[1]||1,unidad:'días',plazo:B.titulo[8]||'',pct};
+        if(B.simbolos.length&&B.matfp.length){p.sim={};const md=new Map(B.materiales.map(m=>[m.desc,m.id]));B.matfp.forEach((d,i)=>{if(md.has(d)&&B.simbolos[i])p.sim[md.get(d)]=B.simbolos[i]});
+          const rest=B.simbolos.slice(B.matfp.length),ks=B.desglose?['_eq','_rep','_comb','_var','_mec','_hm','_mo']:['_eq','_hm','_mo'];ks.forEach((k,i)=>{if(rest[i])p.sim[k]=rest[i]})}
+        if(B.formula.length){p.simDesc={};B.formula.forEach(([sm,d])=>{if(sm)p.simDesc[sm]=d})}
+        db.presupuestos.push(p);
+      }
+      save();return {name,n:B.rubros.length,p};
+    };
+    if(cands.length===1){const r=await go(cands[0]);if(r){render();toast('Importado «'+r.name+'»: '+r.n+' rubros'+(r.p?' y su presupuesto':''));if(r.p){st.tab='pres';st.presId=r.p.id;st.sub=null;render()}}return}
+    const sel=new Set();
+    openModal(()=>`<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-h"><h2 style="flex:1">Carpetas de PUNIS en el .zip</h2><button class="icon-btn" aria-label="Cerrar" data-c="${on(closeModal)}">✕</button></div>
+      <div class="sheet-b"><div class="list">${cands.map(([d,fs],i)=>`<label class="row" style="grid-template-columns:auto minmax(0,1fr) auto"><input type="checkbox" ${sel.has(i)?'checked':''} data-v="${on((v,el)=>{el.checked?sel.add(i):sel.delete(i)})}"><span class="t1">${esc(d.split('/').pop()||'(raíz)')}</span><span class="muted">${fs.length} archivos</span></label>`).join('')}</div></div>
+      <div class="sheet-f"><button class="btn" data-c="${on(closeModal)}">Cancelar</button><button class="btn primary" data-c="${on(async()=>{if(!sel.size)return;closeModal();let n=0;for(const i of sel){toast('Importando «'+(cands[i][0].split('/').pop())+'»…');const r=await go(cands[i]);if(r)n++}render();toast(n+' carpeta'+(n===1?'':'s')+' importada'+(n===1?'':'s'))})}">Importar seleccionadas</button></div></div>`);
+  }catch(e){toast('No se pudo leer el .zip: '+(e.message||e))}
+}
 function newRubroObj(desc){return {id:uid(),cod:nextCode('rubros','R'),desc:desc||'Nuevo rubro',unidad:'u',rend:1,eq:[],mo:[],mat:[],tr:[],esp:''}}
 function viewRubroList(){
   const q=st.qR.toLowerCase();
@@ -847,6 +1055,7 @@ function viewRubro(){
       <button class="btn" data-c="${on(()=>{const cp=JSON.parse(JSON.stringify(r));cp.id=uid();delete cp.base;cp.cod=nextCode('rubros','R');cp.desc=r.desc+' (copia)';db.rubros.push(cp);save();st.rubroId=cp.id;render();toast('Rubro duplicado')})}">Duplicar</button>
       <button class="btn danger" data-c="${on(()=>{if(used.length){toast('Quita este rubro de '+used.map(p=>'«'+p.nombre+'»').join(', ')+' antes de eliminarlo.');return}ask('¿Eliminar el rubro «'+r.desc+'»?','Eliminar',()=>{db.rubros=db.rubros.filter(x=>x!==r);save();st.rubroId=null;render();toast('Rubro eliminado')})})}">Eliminar</button>
     </div></div>
+  ${r.pf!=null&&!r.eq.length&&!r.mo.length&&!r.mat.length?`<div class="banner">Rubro importado con precio unitario fijo y sin análisis. <label for="r-pf">Precio unitario:</label> <input id="r-pf" class="in" style="display:inline-block;width:140px;margin:0 6px" inputmode="decimal" value="${fm(N(r.pf))}" data-v="${on(change(v=>{r.pf=N(v)}))}"> Agrega equipos, mano de obra o materiales abajo y el precio pasará a calcularse con el análisis.</div>`:''}
   <div class="panel"><div class="form">
     <div class="field"><label for="r-c">Código</label><input id="r-c" class="in" value="${esc(r.cod)}" data-v="${set('cod')}"></div>
     <div class="field wide"><label for="r-d">Descripción del rubro</label><input id="r-d" class="in" value="${esc(r.desc)}" data-v="${set('desc')}"></div>
@@ -929,6 +1138,8 @@ function viewAjustes(){
         <span class="note" style="padding:0">${[b.entidad,b.fecha].filter(Boolean).map(esc).join(' · ')}${b.entidad||b.fecha?' · ':''}${b.rubros} rubros · ${b.insumos} insumos · ${b.kb>1024?fm(b.kb/1024,1)+' MB':b.kb+' KB'}${b.nota?'<br>'+esc(b.nota):''}</span></div>
         <div class="actions">${ld?'<span class="muted">Cargando…</span>':on_?`<button class="btn small" data-c="${on(()=>ask('¿Restaurar «'+b.nombre+'» a sus valores originales? Tus rubros e insumos propios no se tocan.','Restaurar',()=>loadBase(b.id,true),false))}">Restaurar</button><button class="btn small danger" data-c="${on(()=>ask('¿Quitar «'+b.nombre+'»? Se conservan los rubros que estén en tus presupuestos.','Quitar',()=>removeBase(b.id)))}">Quitar</button>`
           :`<button class="btn small primary" data-c="${on(()=>loadBase(b.id))}">Cargar</button>`}</div></div>`}).join('')}`).join('')}
+    ${Object.keys(db.basesExt||{}).length?`<div style="padding:14px 16px 4px"><h3>Bases importadas por ti</h3></div>${Object.values(db.basesExt).map(b=>`<div class="brow"><div style="min-width:0"><b>${esc(b.nombre)}</b> <span class="pill ex">Cargada</span><br><span class="note" style="padding:0">Importada de PUNIS el ${esc(b.fecha||'')} · ${b.rubros} rubros</span></div>
+      <div class="actions"><button class="btn small danger" data-c="${on(()=>ask('¿Quitar «'+b.nombre+'»? Se conservan los rubros que estén en tus presupuestos.','Quitar',()=>{removeBase(b.id);delete db.basesExt[b.id];save();render()}))}">Quitar</button></div></div>`).join('')}`:''}
     <p class="note" style="padding:10px 16px 14px">Bases convertidas desde PUNIS V10. Cada una se descarga solo cuando la cargas y queda disponible sin conexión. En Rubros e Insumos puedes filtrar por base.</p>
   </div>
   <div class="panel"><div class="panel-h"><h2>Respaldo</h2></div>
@@ -987,7 +1198,7 @@ function printFP(p){
   const f=calcFP(p);if(!f.total){toast('El presupuesto no tiene rubros con cantidades.');return}
   doPrint(`<div class="pg">${headHTML('Fórmula polinómica de reajuste de precios',p)}
   <table class="p"><thead><tr><th>Símbolo</th><th>Descripción</th><th class="num">Costo directo</th><th class="num">Coeficiente</th></tr></thead><tbody>
-  ${f.groups.map(x=>`<tr><td>${esc(x.sim)}</td><td>${esc(simDesc(x.sim))}</td><td class="num">${fm(x.cost)}</td><td class="num">${x.coef.toFixed(3)}</td></tr>`).join('')}
+  ${f.groups.map(x=>`<tr><td>${esc(x.sim)}</td><td>${esc(simDescP(p,x.sim))}</td><td class="num">${fm(x.cost)}</td><td class="num">${x.coef.toFixed(3)}</td></tr>`).join('')}
   <tr class="sub"><td></td><td>Total</td><td class="num">${fm(f.total)}</td><td class="num">1.000</td></tr></tbody></table>
   <p style="font:700 10.5pt/1.5 monospace;margin:12px 0">${esc(f.expr)}</p>
   <table class="p"><tbody>${FP_DEF.map(([k,v])=>`<tr><td style="width:18%"><b>${esc(k)}</b></td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
