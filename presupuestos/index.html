@@ -116,6 +116,10 @@ input.in[readonly]{cursor:pointer}
 .inc-row .bar-h{height:14px;border-radius:0 4px 4px 0;background:var(--c1);min-width:2px}
 .inc-row b{font-variant-numeric:tabular-nums}
 @media (max-width:560px){.inc-row{grid-template-columns:1fr auto}.inc-row .track{grid-column:1/-1;order:3}}
+.gantt-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:8px 0 12px}
+.gantt-wrap svg{display:block}
+.cpm td.crit{color:var(--c2);font-weight:650}
+.cpm input.pred{min-width:110px;font-family:var(--f-code);font-size:14px}
 .fp-expr{font:600 1rem/1.6 var(--f-code);padding:16px;background:var(--sunken);border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .sim{width:74px;text-transform:uppercase;font-weight:650}
 .bar-mini{height:6px;border-radius:3px;background:var(--accent);opacity:.75;min-width:2px}
@@ -477,7 +481,7 @@ function render(){
   H=new Map();
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===st.tab?'page':'false'));
   let h='';
-  if(st.tab==='pres')h=st.presId?(st.sub==='fp'?viewFP():st.sub==='crono'?viewCrono():st.sub==='ins'?viewInsP():st.sub==='vae'?viewVAE():st.sub==='ofe'?viewOfe():viewPres()):viewPresList();
+  if(st.tab==='pres')h=st.presId?(st.sub==='fp'?viewFP():st.sub==='crono'?viewCrono():st.sub==='ins'?viewInsP():st.sub==='vae'?viewVAE():st.sub==='ofe'?viewOfe():st.sub==='cpm'?viewCPM():viewPres()):viewPresList();
   else if(st.tab==='rubros')h=st.rubroId?viewRubro():viewRubroList();
   else if(st.tab==='insumos')h=st.cmo?viewCMO():viewInsumos();
   else if(st.tab==='herr')h=viewHerr();
@@ -532,6 +536,7 @@ function viewPres(){
       <button class="btn" data-c="${on(()=>printPres(p))}">Imprimir / PDF</button>
       <button class="btn" data-c="${on(()=>printAPUs(p))}">APU en PDF</button>
       <button class="btn" data-c="${on(()=>{st.sub='fp';render();scrollTo(0,0)})}">Fórmula polinómica</button>
+      <button class="btn" data-c="${on(()=>{st.sub='cpm';render();scrollTo(0,0)})}">Programación (CPM/Gantt)</button>
       <button class="btn" data-c="${on(()=>{st.sub='crono';render();scrollTo(0,0)})}">Cronograma</button>
       <button class="btn" data-c="${on(()=>{st.sub='ins';render();scrollTo(0,0)})}">Insumos e incidencias</button>
       <button class="btn" data-c="${on(()=>{st.sub='vae';render();scrollTo(0,0)})}">VAE y CPC</button>
@@ -1084,8 +1089,8 @@ function printCMO(){
   ${signHTML()}</div>`,{landscape:true});
 }
 /* ---------- formularios de oferta (SERCOP / MFC-USHAY), como PUNIS ---------- */
-const OFE_DOCS=[['pres','Tabla de descripción de rubros, unidades, cantidades y precios'],['apu','Análisis de precios unitarios'],['crono','Cronograma valorado de trabajos'],['fp','Fórmula polinómica'],['cuad','Cuadrilla tipo'],['vae','Valor agregado ecuatoriano por rubro'],['ins','Listados de materiales, equipo y mano de obra']];
-function ofePrinters(p){return {pres:()=>printPres(p),apu:()=>printAPUs(p),crono:()=>printCrono(p),fp:()=>printFP(p),vae:()=>printVAE(p),ins:()=>printInsP(p)}}
+const OFE_DOCS=[['pres','Tabla de descripción de rubros, unidades, cantidades y precios'],['apu','Análisis de precios unitarios'],['crono','Cronograma valorado de trabajos'],['cpm','Programación de obra (ruta crítica y Gantt)'],['fp','Fórmula polinómica'],['cuad','Cuadrilla tipo'],['vae','Valor agregado ecuatoriano por rubro'],['ins','Listados de materiales, equipo y mano de obra']];
+function ofePrinters(p){return {cpm:()=>printCPM(p),pres:()=>printPres(p),apu:()=>printAPUs(p),crono:()=>printCrono(p),fp:()=>printFP(p),vae:()=>printVAE(p),ins:()=>printInsP(p)}}
 function printTodo(p,keys){
   COLLECT=[];const P=ofePrinters(p);try{for(const k of keys){if(k==='cuad'&&keys.includes('fp'))continue;if(k==='cuad'){COLLECT.push('');printFP(p);continue}P[k]&&P[k]()}}finally{const h=COLLECT.join('');COLLECT=null;if(h)doPrint(h);else toast('No hay documentos para imprimir.')}
 }
@@ -1125,7 +1130,7 @@ function viewOfe(){
   const sel=p.ofeSel||OFE_DOCS.map(d=>d[0]);
   const c=calcPres(p),cr=p.crono?calcCrono(p):null,v=calcVAEPres(p);
   const chk=[['pres',c.rows.some(r=>!r.isG),'Agrega rubros al presupuesto'],['apu',c.rows.some(r=>!r.isG),''],['crono',cr&&!cr.incompletos,cr?cr.incompletos+' rubros no suman 100 %':'Aún no tiene cronograma'],
-    ['fp',true,''],['cuad',true,''],['vae',!v.faltan.length,v.faltan.length+' materiales sin VAE'],['ins',true,'']];
+    ['cpm',!!(p.cpm&&Object.values(p.cpm.act||{}).some(a=>a.pred&&a.pred.length)),'Sin predecesoras definidas'],['fp',true,''],['cuad',true,''],['vae',!v.faltan.length,v.faltan.length+' materiales sin VAE'],['ins',true,'']];
   return `<div><button class="back" data-c="${on(()=>{st.sub=null;render()})}">‹ ${esc(p.nombre||'Presupuesto')}</button></div>
   <div class="bar"><div class="grow"><h1>Formularios de oferta</h1><div class="muted">Documentos numerados para el proceso de contratación y archivos de Excel para el MFC (USHAY) del SERCOP</div></div></div>
   <div class="panel"><div class="panel-h"><h2>Proceso</h2></div><div class="form">
@@ -1146,6 +1151,118 @@ function viewOfe(){
       <button class="btn primary" data-c="${on(async()=>{try{await loadCPC()}catch(e){};xlsxOut('oferta-'+slug(p.nombre)+'.xlsx',[xlsPresupuesto(p),xlsVAE(p)].concat(p.crono?[xlsCrono(p)]:[]))})}">Todo en un libro</button>
     </div></div>
   <p class="note">El VAE de la oferta es ${fm(v.vae)} %. Los formularios de datos del oferente, experiencia, personal y equipo se llenan directamente en el MFC del SERCOP.</p>`;
+}
+/* ---------- programación: duraciones por rendimiento, precedencias, CPM y Gantt ---------- */
+function cpmCfg(p){if(!p.cpm)p.cpm={inicio:today(),semana:6,jornada:8,feriados:'',act:{}};if(!p.cpm.act)p.cpm.act={};return p.cpm}
+const REL=['FC','CC','FF','CF'];
+function parsePred(txt){const out=[],bad=[];String(txt||'').split(/[;,]/).map(t=>t.trim()).filter(Boolean).forEach(t=>{const m=t.toUpperCase().replace(/\s+/g,'').match(/^(\d+)(FC|CC|FF|CF|FS|SS|SF)?([+-]\d+(?:[.,]\d+)?)?D?$/);
+  if(!m){bad.push(t);return}const map={FS:'FC',SS:'CC',SF:'CF'};out.push({n:+m[1],t:map[m[2]]||m[2]||'FC',lag:m[3]?Math.round(pnum(m[3])):0})});return {out,bad}}
+const fmtPred=a=>(a||[]).map(x=>x.n+(x.t!=='FC'||x.lag?x.t:'')+(x.lag?(x.lag>0?'+':'')+x.lag:'')).join(', ');
+function rubroHoras(r,q){if(!r)return 0;const Rs=[N(r.rend)];[...(r.eq||[]),...(r.mo||[])].forEach(l=>{if(l.rend!=null)Rs.push(N(l.rend))});const R=(r.eq||[]).length||(r.mo||[]).length?Math.max(...Rs):0;return q*R}
+function workCal(cfg){
+  const fer=new Set(String(cfg.feriados||'').split(/[,;\s]+/).map(t=>{const m=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:''}).filter(Boolean));
+  const wd=+cfg.semana||6,start=new Date((cfg.inicio||today())+'T12:00:00'),cache=[];
+  const isWork=d=>{const g=d.getDay();if(wd<=5&&(g===0||g===6))return false;if(wd===6&&g===0)return false;return !fer.has(d.toISOString().slice(0,10))};
+  const dateOf=k=>{let d=cache.length?new Date(cache[cache.length-1]):new Date(start);if(!cache.length){while(!isWork(d))d.setDate(d.getDate()+1);cache.push(d.getTime())}
+    while(cache.length<=k){d=new Date(cache[cache.length-1]);do d.setDate(d.getDate()+1);while(!isWork(d));cache.push(d.getTime())}return new Date(cache[k])};
+  return {dateOf,start};
+}
+const dmy=d=>d?`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`:'';
+function calcCPM(p){
+  const cfg=cpmCfg(p),pres=calcPres(p),acts=[],byN=new Map();let grp=null;const groups=[];
+  for(const row of pres.rows){
+    if(row.isG){grp={name:row.i.grupo,acts:[]};groups.push(grp);continue}
+    const a=cfg.act[row.i.id]||{},cu=Math.max(1,N(a.cuad)||1),h=rubroHoras(row.r,N(row.i.cant)),auto=h?Math.max(1,Math.ceil(h/(N(cfg.jornada)||8)/cu)):1;
+    const o={id:row.i.id,n:row.n,r:row.r,q:N(row.i.cant),tot:row.tot,horas:h,cuad:cu,auto,dur:a.dur!=null&&a.dur!==''?Math.max(0,Math.round(N(a.dur))):auto,pred:a.pred||[],grp};
+    acts.push(o);byN.set(o.n,o);if(grp)grp.acts.push(o);
+  }
+  // validar referencias y ordenar topológicamente
+  const errs=[];acts.forEach(a=>{a.P=a.pred.filter(x=>{const ok=byN.has(x.n)&&x.n!==a.n;if(!ok)errs.push(`N° ${a.n}: la predecesora ${x.n} no existe`);return ok}).map(x=>({...x,a:byN.get(x.n)}));a.S=[]});
+  acts.forEach(a=>a.P.forEach(x=>x.a.S.push({...x,a})));
+  const indeg=new Map(acts.map(a=>[a,a.P.length])),order=[],q=acts.filter(a=>!a.P.length);
+  while(q.length){const a=q.shift();order.push(a);a.S.forEach(x=>{indeg.set(x.a,indeg.get(x.a)-1);if(!indeg.get(x.a))q.push(x.a)})}
+  if(order.length<acts.length){const cyc=acts.filter(a=>!order.includes(a)).map(a=>a.n);return {acts,groups,cycle:cyc,errs,cfg,end:0}}
+  for(const a of order){let es=0;for(const x of a.P){const p_=x.a;const v=x.t==='FC'?p_.EF+x.lag:x.t==='CC'?p_.ES+x.lag:x.t==='FF'?p_.EF+x.lag-a.dur:p_.ES+x.lag-a.dur;if(v>es)es=v}a.ES=es;a.EF=es+a.dur}
+  const end=Math.max(0,...acts.map(a=>a.EF));
+  for(const a of [...order].reverse()){let lf=end;for(const x of a.S){const s_=x.a;const v=x.t==='FC'?s_.LS-x.lag:x.t==='CC'?s_.LS-x.lag+a.dur:x.t==='FF'?s_.LF-x.lag:s_.LF-x.lag+a.dur;if(v<lf)lf=v}a.LF=lf;a.LS=lf-a.dur;a.TF=a.LS-a.ES;
+    let ff=end-a.EF;for(const x of a.S){const s_=x.a;const v=x.t==='FC'?s_.ES-x.lag-a.EF:x.t==='CC'?s_.ES-x.lag-a.ES:x.t==='FF'?s_.EF-x.lag-a.EF:s_.EF-x.lag-a.ES;if(v<ff)ff=v}a.FF=Math.max(0,ff);a.crit=a.TF<=0}
+  const cal=workCal(cfg);acts.forEach(a=>{a.dIni=cal.dateOf(a.ES);a.dFin=a.dur?cal.dateOf(Math.max(a.ES,a.EF-1)):a.dIni});
+  const fin=end?cal.dateOf(end-1):cal.dateOf(0),calDays=Math.round((fin-cal.dateOf(0))/864e5)+1;
+  groups.forEach(g=>{const xs=g.acts;if(!xs.length)return;g.ES=Math.min(...xs.map(a=>a.ES));g.EF=Math.max(...xs.map(a=>a.EF));g.tot=xs.reduce((t,a)=>t+a.tot,0)});
+  return {acts,groups,order,end,cal,fin,calDays,cfg,errs,cycle:null,crit:acts.filter(a=>a.crit)};
+}
+function ganttSVG(c,print){
+  const rows=[];let lastG=null;for(const a of c.acts){if(a.grp&&a.grp!==lastG){rows.push({g:a.grp});lastG=a.grp}rows.push({a})}
+  const RH=print?16:22,LW=print?230:280,end=Math.max(1,c.end),px=print?Math.max(1.5,Math.min(14,520/end)):Math.max(4,Math.min(28,900/end)),W=LW+end*px+40,H=34+rows.length*RH+10,x=d=>LW+d*px;
+  const ink=print?'#333':'var(--muted)',line=print?'#ddd':'var(--line)',c1=print?'#1f6bb0':'var(--c1)',c2=print?'#c2873a':'var(--c2)',txt=print?'#111':'var(--ink)';
+  let g='';const step=end<=40?(end<=14?1:5):end<=120?7:end<=400?30:90;
+  for(let d=0;d<=end;d+=step){g+=`<line x1="${x(d)}" x2="${x(d)}" y1="24" y2="${H-6}" stroke="${line}"/><text x="${x(d)+2}" y="12" font-size="${print?8:10}" fill="${ink}">${d}</text><text x="${x(d)+2}" y="22" font-size="${print?7:9}" fill="${ink}">${esc(dmy(c.cal.dateOf(Math.min(d,Math.max(0,end-1)))).slice(0,5))}</text>`}
+  const pos=new Map();rows.forEach((r,i)=>{if(r.a)pos.set(r.a,34+i*RH)});
+  let bars='',deps='';
+  rows.forEach((r,i)=>{const y=34+i*RH;
+    if(r.g){const gg=r.g;bars+=`<text x="4" y="${y+RH*.7}" font-size="${print?8:11}" font-weight="700" fill="${txt}">${esc(gg.name.slice(0,40))}</text>`+(gg.acts.length?`<path d="M${x(gg.ES)},${y+RH*.35} H${x(gg.EF)} V${y+RH*.75} l-4,-3 H${x(gg.ES)+4} l-4,3 Z" fill="${txt}" opacity=".75"/>`:'');return}
+    const a=r.a,col=a.crit?c2:c1,w=Math.max(a.dur*px,a.dur?2:0);
+    bars+=`<text x="4" y="${y+RH*.7}" font-size="${print?7.5:11}" fill="${txt}">${a.n}. ${esc((a.r?a.r.desc:'').slice(0,print?44:40))}</text>`
+      +(a.dur?`<rect x="${x(a.ES)}" y="${y+RH*.22}" width="${w}" height="${RH*.56}" rx="3" fill="${col}"><title>${a.n}. ${esc(a.r?a.r.desc:'')} · ${a.dur} días · ${dmy(a.dIni)} a ${dmy(a.dFin)} · holgura ${a.TF}</title></rect>`
+        :`<path d="M${x(a.ES)},${y+RH*.2} l${RH*.3},${RH*.3} l-${RH*.3},${RH*.3} l-${RH*.3},-${RH*.3} Z" fill="${col}"/>`)
+      +(a.TF>0?`<line x1="${x(a.EF)}" x2="${x(a.EF+a.TF)}" y1="${y+RH/2}" y2="${y+RH/2}" stroke="${ink}" stroke-width="1" stroke-dasharray="2 2"/>`:'');
+    a.P.forEach(pp=>{const y0=pos.get(pp.a)+RH/2,y1=y+RH/2,from=pp.t==='CC'||pp.t==='CF'?x(pp.a.ES):x(pp.a.EF),to=pp.t==='FF'||pp.t==='CF'?x(a.EF):x(a.ES);
+      deps+=`<path d="M${from},${y0} H${Math.max(from+4,Math.min(to,from+6))} V${y1} H${to}" fill="none" stroke="${ink}" stroke-width=".8" opacity=".6"/><path d="M${to},${y1} l-4,-2.5 v5 Z" fill="${ink}" opacity=".6"/>`});
+  });
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagrama de Gantt">${g}${deps}${bars}</svg>`;
+}
+function cpmToCrono(p,c){
+  const cr=cronoCfg(p),unit=cr.unidad==='meses'?30:cr.unidad==='semanas'?7:1,per=Math.max(1,N(cr.dur)||1)*unit,t0=c.cal.dateOf(0);
+  const n=Math.max(1,Math.ceil(c.calDays/per));cr.n=n;cr.pct={};
+  c.acts.forEach(a=>{if(!a.tot)return;const arr=Array(n).fill(0),days=Math.max(1,a.dur);
+    for(let k=0;k<days;k++){const d=c.cal.dateOf(a.ES+Math.min(k,Math.max(0,a.dur-1))),i=Math.min(n-1,Math.floor((d-t0)/864e5/per));arr[i]+=100/days}
+    let acc=0;const r=arr.map(v=>Math.round(v*100)/100);r.forEach(v=>acc+=v);const big=r.indexOf(Math.max(...r));r[big]=Math.round((r[big]+100-acc)*100)/100;cr.pct[a.id]=r});
+  if(!cr.plazo)cr.plazo='';
+}
+function viewCPM(){
+  const p=byId('presupuestos',st.presId);if(!p){st.sub=null;return viewPresList()}
+  const cfg=cpmCfg(p),c=calcCPM(p),setC=(k,num)=>on(change(v=>{cfg[k]=num?N(v):v}));
+  const actSet=(id,k,v)=>{cfg.act[id]=cfg.act[id]||{};if(v===''||v==null)delete cfg.act[id][k];else cfg.act[id][k]=v};
+  let lastG=null;
+  const rows=c.acts.map(a=>{let gh='';if(a.grp&&a.grp!==lastG){lastG=a.grp;gh=`<tr class="group"><td></td><td colspan="11">${esc(a.grp.name)}</td></tr>`}
+    const R=a.q?a.horas/a.q:0;
+    return gh+`<tr><td class="num muted">${a.n}</td><td class="desc">${esc(a.r?a.r.desc:'')}<br><span class="muted" style="font-size:.78rem">${fm(a.q)} ${esc(a.r?a.r.unidad:'')}${R?' × '+fm(R,4)+' h/u = '+fm(a.horas,1)+' h':' · sin rendimiento'}</span></td>
+      <td style="width:70px"><input class="cell n" inputmode="numeric" aria-label="Cuadrillas" value="${a.cuad>1?a.cuad:''}" placeholder="1" data-v="${on(change(v=>actSet(a.id,'cuad',N(v)>1?Math.round(N(v)):'')))}"></td>
+      <td style="width:80px"><input class="cell n" inputmode="numeric" aria-label="Duración" value="${cfg.act[a.id]&&cfg.act[a.id].dur!=null?a.dur:''}" placeholder="${a.auto}" data-v="${on(change(v=>actSet(a.id,'dur',v.trim()===''?'':Math.max(0,Math.round(N(v))))))}"></td>
+      <td><input class="cell pred" aria-label="Predecesoras" value="${esc(fmtPred(a.pred))}" placeholder="Ej. 2FC+1" data-v="${on(v=>{const r=parsePred(v);if(r.bad.length){toast('No entiendo: '+r.bad.join(', ')+'. Usa por ejemplo 3, 3FC+2, 4CC, 5FF-1.');return}actSet(a.id,'pred',r.out.length?r.out:'');save();render()})}"></td>
+      ${c.cycle?'<td colspan="6"></td>':`<td class="num">${a.ES}</td><td class="num">${dmy(a.dIni)}</td><td class="num">${dmy(a.dFin)}</td><td class="num">${a.TF}</td><td class="num">${a.FF}</td><td class="${a.crit?'crit':''}">${a.crit?'Crítica':''}</td>`}</tr>`}).join('');
+  return `<div><button class="back" data-c="${on(()=>{st.sub=null;render()})}">‹ ${esc(p.nombre||'Presupuesto')}</button></div>
+  <div class="bar"><div class="grow"><h1>Programación de obra</h1><div class="muted">Duraciones por rendimiento, precedencias, ruta crítica (CPM) y diagrama de Gantt</div></div>
+    <div class="actions"><button class="btn" data-c="${on(()=>printCPM(p))}">Imprimir / PDF</button></div></div>
+  <div class="panel"><div class="form">
+    <div class="field"><label for="cp-i">Fecha de inicio</label><input id="cp-i" type="date" class="in" value="${esc(cfg.inicio)}" data-v="${setC('inicio')}"></div>
+    <div class="field"><label for="cp-s">Días laborables por semana</label><select id="cp-s" class="in" data-v="${setC('semana',1)}">${[[5,'5 (lunes a viernes)'],[6,'6 (lunes a sábado)'],[7,'7 (todos los días)']].map(([v,l])=>`<option value="${v}"${+cfg.semana===v?' selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="field"><label for="cp-j">Horas por jornada</label><input id="cp-j" class="in" inputmode="decimal" value="${fm(N(cfg.jornada)||8,0)}" data-v="${setC('jornada',1)}"></div>
+    <div class="field wide"><label for="cp-f">Feriados (dd/mm/aaaa, separados por coma)</label><input id="cp-f" class="in" value="${esc(cfg.feriados||'')}" placeholder="Ej. 25/12/2026, 01/01/2027" data-v="${setC('feriados')}"></div>
+  </div>
+  <div class="actions" style="padding:0 16px 16px">
+    <button class="btn" data-c="${on(()=>ask('¿Encadenar todos los rubros en secuencia (cada uno empieza cuando termina el anterior)? Se reemplazan las predecesoras actuales.','Encadenar',()=>{c.acts.forEach((a,i)=>{cfg.act[a.id]=cfg.act[a.id]||{};cfg.act[a.id].pred=i?[{n:c.acts[i-1].n,t:'FC',lag:0}]:[]});save();render()},false))}">Encadenar en secuencia</button>
+    <button class="btn" data-c="${on(()=>ask('¿Encadenar los rubros dentro de cada capítulo, y cada capítulo después del anterior?','Encadenar',()=>{let prevLast=null;c.groups.concat(c.acts.filter(a=>!a.grp).length?[{acts:c.acts.filter(a=>!a.grp)}]:[]).forEach(g=>{g.acts.forEach((a,i)=>{cfg.act[a.id]=cfg.act[a.id]||{};cfg.act[a.id].pred=i?[{n:g.acts[i-1].n,t:'FC',lag:0}]:(prevLast?[{n:prevLast.n,t:'FC',lag:0}]:[])});if(g.acts.length)prevLast=g.acts[g.acts.length-1]});save();render()},false))}">Encadenar por capítulos</button>
+    <button class="btn danger" data-c="${on(()=>ask('¿Quitar todas las predecesoras y duraciones manuales?','Quitar',()=>{cfg.act={};save();render()}))}">Reiniciar</button>
+  </div></div>
+  ${c.cycle?`<div class="banner">Las predecesoras forman un ciclo entre los rubros N° ${c.cycle.join(', ')}. Corrígelas para calcular la ruta crítica.</div>`:''}
+  ${c.errs.length?`<div class="banner">${c.errs.map(esc).join('<br>')}</div>`:''}
+  ${!c.cycle?`<div class="kpis panel" style="border-radius:var(--r)"><div class="kpi main"><span>Plazo</span><b>${c.end} días lab.</b></div><div class="kpi"><span>Calendario</span><b>${c.calDays} días</b></div><div class="kpi"><span>Inicio</span><b>${dmy(c.cal.dateOf(0))}</b></div><div class="kpi"><span>Fin</span><b>${dmy(c.fin)}</b></div><div class="kpi"><span>Rubros críticos</span><b>${c.crit.length} de ${c.acts.length}</b></div></div>
+  <div class="panel"><div class="legend"><span><i style="width:14px;height:10px;border-radius:3px;background:var(--c1)"></i>Actividad</span><span><i style="width:14px;height:10px;border-radius:3px;background:var(--c2)"></i>Ruta crítica</span><span><i style="width:18px;border-top:1px dashed var(--muted)"></i>Holgura total</span><span>Escala: días laborables desde el inicio</span></div>
+    <div class="gantt-wrap" style="padding-left:16px;padding-right:16px">${ganttSVG(c)}</div>
+    <div class="actions" style="padding:0 16px 16px"><button class="btn primary" data-c="${on(()=>ask('¿Generar el cronograma valorado desde esta programación? Se reemplazan los porcentajes por periodo (la duración de cada periodo se toma del cronograma: '+fm(N(cronoCfg(p).dur),0)+' '+cronoCfg(p).unidad+').','Generar',()=>{cpmToCrono(p,c);save();st.sub='crono';render();scrollTo(0,0);toast('Cronograma valorado generado desde la programación')},false))}">Generar cronograma valorado</button>
+      <span class="muted" style="align-self:center">Plazo sugerido: ${c.calDays} días calendario</span></div></div>`:''}
+  <div class="panel"><div class="tbl"><table class="t cpm"><thead><tr><th class="num">N°</th><th>Rubro</th><th class="num">Cuadrillas</th><th class="num">Duración (días)</th><th>Predecesoras</th><th class="num">Inicio (día)</th><th class="num">Inicio</th><th class="num">Fin</th><th class="num">Holgura total</th><th class="num">Holgura libre</th><th></th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="11" class="empty">Agrega rubros al presupuesto.</td></tr>'}</tbody></table></div></div>
+  <p class="note">Duración = cantidad × rendimiento (h/u) ÷ (${fm(N(cfg.jornada)||8,0)} h × cuadrillas), redondeada al día; se usa el rendimiento mayor de equipo y mano de obra del rubro. Predecesoras: número del rubro + tipo de relación FC (fin-comienzo, por defecto), CC (comienzo-comienzo), FF (fin-fin) o CF (comienzo-fin) + demora en días, por ejemplo «3FC+2, 5CC-1». Holgura total = inicio tardío − inicio temprano; la ruta crítica son los rubros sin holgura.</p>`;
+}
+function printCPM(p){
+  const c=calcCPM(p);if(c.cycle){toast('Corrige el ciclo de predecesoras antes de imprimir.');return}
+  const rows=c.acts.map(a=>`<tr><td class="num">${a.n}</td><td>${esc(a.r?a.r.desc:'')}</td><td class="num">${a.dur}</td><td>${esc(fmtPred(a.pred))}</td><td class="num">${dmy(a.dIni)}</td><td class="num">${dmy(a.dFin)}</td><td class="num">${a.TF}</td><td>${a.crit?'<b>Crítica</b>':''}</td></tr>`).join('');
+  doPrint(`<div class="pg">${headHTML('Programación de obra · ruta crítica',p,null,'cpm')}
+  <table class="ptot" style="margin:0 0 8px;width:100%"><tr><td>Plazo</td><td class="num">${c.end} días laborables · ${c.calDays} días calendario</td><td>Inicio</td><td class="num">${dmy(c.cal.dateOf(0))}</td><td>Fin</td><td class="num">${dmy(c.fin)}</td></tr></table>
+  <table class="p"><thead><tr><th class="num">N°</th><th>Rubro</th><th class="num">Duración</th><th>Predecesoras</th><th class="num">Inicio</th><th class="num">Fin</th><th class="num">Holgura</th><th></th></tr></thead><tbody>${rows}</tbody></table>${signHTML()}</div>
+  <div class="pg">${headHTML('Diagrama de Gantt',p,null,'cpm')}<div style="overflow:hidden">${ganttSVG(c,true)}</div><div class="pnote">Azul: actividad · Ámbar: ruta crítica · Línea punteada: holgura total. Escala en días laborables desde el inicio.</div>${signHTML()}</div>`,{landscape:true});
 }
 function newRubroObj(desc){return {id:uid(),cod:nextCode('rubros','R'),desc:desc||'Nuevo rubro',unidad:'u',rend:1,eq:[],mo:[],mat:[],tr:[],esp:''}}
 function viewRubroList(){
