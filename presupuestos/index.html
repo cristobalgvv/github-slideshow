@@ -477,7 +477,7 @@ function render(){
   H=new Map();
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===st.tab?'page':'false'));
   let h='';
-  if(st.tab==='pres')h=st.presId?(st.sub==='fp'?viewFP():st.sub==='crono'?viewCrono():st.sub==='ins'?viewInsP():st.sub==='vae'?viewVAE():viewPres()):viewPresList();
+  if(st.tab==='pres')h=st.presId?(st.sub==='fp'?viewFP():st.sub==='crono'?viewCrono():st.sub==='ins'?viewInsP():st.sub==='vae'?viewVAE():st.sub==='ofe'?viewOfe():viewPres()):viewPresList();
   else if(st.tab==='rubros')h=st.rubroId?viewRubro():viewRubroList();
   else if(st.tab==='insumos')h=st.cmo?viewCMO():viewInsumos();
   else if(st.tab==='herr')h=viewHerr();
@@ -535,6 +535,7 @@ function viewPres(){
       <button class="btn" data-c="${on(()=>{st.sub='crono';render();scrollTo(0,0)})}">Cronograma</button>
       <button class="btn" data-c="${on(()=>{st.sub='ins';render();scrollTo(0,0)})}">Insumos e incidencias</button>
       <button class="btn" data-c="${on(()=>{st.sub='vae';render();scrollTo(0,0)})}">VAE y CPC</button>
+      <button class="btn primary" data-c="${on(()=>{st.sub='ofe';render();scrollTo(0,0)})}">Formularios de oferta</button>
       <button class="btn" data-c="${on(()=>exportCSV(p))}">Excel (CSV)</button>
       <button class="btn" data-c="${on(()=>{const cp=JSON.parse(JSON.stringify(p));cp.id=uid();cp.ejemplo=false;cp.nombre=p.nombre+' (copia)';cp.fecha=today();cp.items.forEach(i=>i.id=uid());db.presupuestos.push(cp);save();st.presId=cp.id;render();toast('Presupuesto duplicado')})}">Duplicar</button>
       <button class="btn danger" data-c="${on(()=>ask('¿Eliminar «'+p.nombre+'»?','Eliminar',()=>{db.presupuestos=db.presupuestos.filter(x=>x!==p);save();st.presId=null;render();toast('Presupuesto eliminado')}))}">Eliminar</button>
@@ -744,7 +745,7 @@ function viewInsP(){
 }
 function printInsP(p){
   const x=calcInsP(p),T=insTables(x,true);if(!x.cd){toast('El presupuesto no tiene rubros con cantidades.');return}
-  const pg=(t,h)=>`<div class="pg">${headHTML(t,p)}${h}${signHTML()}</div>`;
+  const pg=(t,h)=>`<div class="pg">${headHTML(t,p,null,'ins')}${h}${signHTML()}</div>`;
   doPrint(pg('Listado de materiales',T.mat)+pg('Listado de equipo',T.eq)+pg('Listado de mano de obra',T.mo)+(x.tTr?pg('Listado de transporte',T.tr):'')
     +pg('Cuadro de incidencia de costos',`<table class="p"><thead><tr><th>Componente</th><th class="num">Valor (USD)</th><th class="num">Coeficiente de incidencia</th></tr></thead><tbody>
       ${x.inc.map(o=>`<tr><td>${esc(o.k)}</td><td class="num">${fm(o.v)}</td><td class="num">${fm(o.coef,4)}</td></tr>`).join('')}<tr class="sub"><td>Total</td><td class="num">${fm(x.total)}</td><td class="num">1,0000</td></tr></tbody></table>
@@ -824,7 +825,7 @@ function viewVAE(){
 }
 function printVAE(p){
   const x=calcVAEPres(p);
-  doPrint(`<div class="pg">${headHTML('Valor agregado ecuatoriano por rubro',p)}<table class="p"><thead><tr><th class="num">N°</th><th>Código</th><th>Descripción</th><th>Unidad</th><th>CPC</th><th class="num">Total</th><th class="num">VAE %</th></tr></thead><tbody>
+  doPrint(`<div class="pg">${headHTML('Valor agregado ecuatoriano por rubro',p,null,'vae')}<table class="p"><thead><tr><th class="num">N°</th><th>Código</th><th>Descripción</th><th>Unidad</th><th>CPC</th><th class="num">Total</th><th class="num">VAE %</th></tr></thead><tbody>
   ${x.rows.map(r=>r.isG?`<tr class="g"><td></td><td colspan="6">${esc(r.i.grupo)}</td></tr>`:!r.r?'':`<tr><td class="num">${r.n}</td><td>${esc(r.r.cod)}</td><td>${esc(r.r.desc)}</td><td>${esc(r.r.unidad)}</td><td>${esc(r.r.cpc||'')}</td><td class="num">${fm(r.tot)}</td><td class="num">${fm(r.v.vae)}</td></tr>`).join('')}
   <tr class="sub"><td colspan="5">VAE ponderado de la oferta</td><td class="num">${fm(x.tot)}</td><td class="num">${fm(x.vae)}</td></tr></tbody></table>${signHTML()}</div>`);
 }
@@ -1082,6 +1083,70 @@ function printCMO(){
   <div class="pnote">Notas: (1) El salario unificado será mayor o igual que el mínimo legal. (2) Se tomarán meses de treinta días. (3) El aporte patronal (${fm(N(cmoCfg().ap))} %) incluye IECE, SECAP, etc. (4) Detallar los conceptos. FSR: factor de salario real = días pagados / días trabajados.</div>
   ${signHTML()}</div>`,{landscape:true});
 }
+/* ---------- formularios de oferta (SERCOP / MFC-USHAY), como PUNIS ---------- */
+const OFE_DOCS=[['pres','Tabla de descripción de rubros, unidades, cantidades y precios'],['apu','Análisis de precios unitarios'],['crono','Cronograma valorado de trabajos'],['fp','Fórmula polinómica'],['cuad','Cuadrilla tipo'],['vae','Valor agregado ecuatoriano por rubro'],['ins','Listados de materiales, equipo y mano de obra']];
+function ofePrinters(p){return {pres:()=>printPres(p),apu:()=>printAPUs(p),crono:()=>printCrono(p),fp:()=>printFP(p),vae:()=>printVAE(p),ins:()=>printInsP(p)}}
+function printTodo(p,keys){
+  COLLECT=[];const P=ofePrinters(p);try{for(const k of keys){if(k==='cuad'&&keys.includes('fp'))continue;if(k==='cuad'){COLLECT.push('');printFP(p);continue}P[k]&&P[k]()}}finally{const h=COLLECT.join('');COLLECT=null;if(h)doPrint(h);else toast('No hay documentos para imprimir.')}
+}
+const unidadMFC=u=>{let x=String(u||'').trim().replace(/\.$/,'').toLowerCase();return ({ha:'Ha',hta:'Ha',tn:'Tn',kg:'Kg',ml:'m',lt:'l',ltr:'l',globa:'glb',glob:'glb',gbl:'glb'})[x]||x};
+async function xlsxOut(name,sheets){
+  try{if(!window.XLSX){toast('Preparando Excel…');await loadScript(XLSX_SRC)}
+    const wb=XLSX.utils.book_new();for(const [nm,aoa,cols] of sheets){const ws=XLSX.utils.aoa_to_sheet(aoa);if(cols)ws['!cols']=cols.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,nm.slice(0,31))}
+    const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});giveFile(name,buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  }catch(e){toast('No se pudo crear el Excel: '+(e.message||e))}
+}
+function xlsPresupuesto(p){
+  const c=calcPres(p),M=impM(p),F=p.formularios||{};
+  const A=[[M.institucion],[p.nombre],['Código del proceso: '+(F.codigo||'')],[],['TABLA DE DESCRIPCIÓN DE RUBROS, UNIDADES, CANTIDADES Y PRECIOS'],[],['No.','CÓDIGO','CÓDIGO CPC','DESCRIPCIÓN DEL RUBRO','UNIDAD','CANTIDAD','PRECIO UNITARIO','PRECIO GLOBAL']];
+  c.rows.forEach(r=>{if(r.isG)A.push(['','','',r.i.grupo.toUpperCase()]);else A.push([r.n,codImp(r.r)||(r.r&&r.r.cod)||'',r.r&&r.r.cpc||'',r.r?r.r.desc:'',unidadMFC(r.r&&r.r.unidad),r2(N(r.i.cant)),r.pu,r.tot])});
+  A.push([],['','','','','','','SUBTOTAL',c.sub]);if(M.iva)A.push(['','','','','','','IVA '+fm(c.ivaP)+' %',c.iva],['','','','','','','TOTAL',c.total]);
+  return ['Presupuesto',A,[6,12,14,60,8,12,14,16]];
+}
+function xlsVAE(p){
+  /* formato PPEM/VAE del MFC que llena PUNIS: peso relativo = global / total; ponderado = peso × VAE */
+  const x=calcVAEPres(p),tot=x.tot;let sp=0,sv=0;const rows=[];let k=1;
+  x.rows.forEach(r=>{if(r.isG||!r.r)return;const peso=tot?Math.round(r.tot/tot*1e5)/1e5:0,vae=Math.round(r.v.vae*1e3)/1e5,pond=Math.round(peso*vae*1e5)/1e5;sp+=peso;sv+=pond;
+    const cat=CPC?CPC.find(c=>c[0]===r.r.cpc):null;rows.push([k++,r.r.cpc||'',cat?cat[2]:'',r.r.desc,r2(N(r.i.cant)),unidadMFC(r.r.unidad),r.pu,r.tot,peso,vae,pond])});
+  const A=[[impM(p).institucion],[p.nombre],['Participación ecuatoriana mínima (VAE) de la oferta'],[],['','','','','','','TOTALES',tot,Math.round(sp*1e5)/1e5,'',Math.round(sv*1e5)/1e5],
+    ['No.','CODIGO CPC','DESCRIPCION CPC','DESCRIPCION DEL RUBRO','CANTIDAD','UNIDAD','PRECIO UNITARIO','PRECIO GLOBAL','PESO RELATIVO','AGREGADO ECUATORIANO','AGREGADO ECUATORIANO PONDERADO'],...rows,[],['','','','VAE de la oferta (%)','','','','','','',Math.round(sv*1e4)/100]];
+  return ['VAE',A,[6,14,40,50,12,8,14,16,12,14,16]];
+}
+function xlsCrono(p){
+  const cr=calcCrono(p),n=cr.n,c=cr.c;
+  const A=[[p.nombre],['CRONOGRAMA VALORADO DE TRABAJOS'],[],['CÓDIGO','DESCRIPCIÓN','CANTIDAD','P. UNITARIO','TOTAL',...Array.from({length:n},(_,k)=>'PERIODO '+(k+1)+' ('+fm(N(c.dur),0)+' '+c.unidad+')')]];
+  cr.rows.forEach(r=>{if(r.isG)A.push(['',r.i.grupo.toUpperCase(),'','',r2(r.tot),...r.per.map(r2)]);else A.push([r.r?r.r.cod:'',r.r?r.r.desc:'',r2(N(r.i.cant)),r.pu,r.tot,...r.vals.map(r2)]);if(!r.isG)A.push(['','% avance','','','',...r.pc])});
+  A.push([],['','INVERSIÓN DEL PERIODO','','',cr.tot,...cr.per.map(r2)],['','AVANCE DEL PERIODO (%)','','','',...cr.av],['','INVERSIÓN ACUMULADA','','','',...cr.acum.map(r2)],['','AVANCE ACUMULADO (%)','','','',...cr.avAcum],[],['','PLAZO TOTAL: '+cronoPlazo(c)]);
+  return ['Cronograma',A,[10,50,12,12,14,...Array(n).fill(16)]];
+}
+function viewOfe(){
+  const p=byId('presupuestos',st.presId);if(!p){st.sub=null;return viewPresList()}
+  const F=p.formularios||{},setF=k=>on(change(v=>{p.formularios=p.formularios||{};if(v.trim())p.formularios[k]=v.trim();else delete p.formularios[k]}));
+  const sel=p.ofeSel||OFE_DOCS.map(d=>d[0]);
+  const c=calcPres(p),cr=p.crono?calcCrono(p):null,v=calcVAEPres(p);
+  const chk=[['pres',c.rows.some(r=>!r.isG),'Agrega rubros al presupuesto'],['apu',c.rows.some(r=>!r.isG),''],['crono',cr&&!cr.incompletos,cr?cr.incompletos+' rubros no suman 100 %':'Aún no tiene cronograma'],
+    ['fp',true,''],['cuad',true,''],['vae',!v.faltan.length,v.faltan.length+' materiales sin VAE'],['ins',true,'']];
+  return `<div><button class="back" data-c="${on(()=>{st.sub=null;render()})}">‹ ${esc(p.nombre||'Presupuesto')}</button></div>
+  <div class="bar"><div class="grow"><h1>Formularios de oferta</h1><div class="muted">Documentos numerados para el proceso de contratación y archivos de Excel para el MFC (USHAY) del SERCOP</div></div></div>
+  <div class="panel"><div class="panel-h"><h2>Proceso</h2></div><div class="form">
+    <div class="field"><label for="of-c">Código del proceso</label><input id="of-c" class="in" value="${esc(F.codigo||'')}" placeholder="Ej. COTO-GPM-2026-001" data-v="${setF('codigo')}"></div>
+    <div class="field"><label for="of-i">Entidad contratante</label><input id="of-i" class="in" value="${esc((p.imp||{}).institucion||'')}" placeholder="${esc(p.cliente||'')}" data-v="${on(change(v=>{p.imp=p.imp||{};if(v.trim())p.imp.institucion=v;else delete p.imp.institucion}))}"></div>
+    <div class="field"><label for="of-o">Oferente</label><input id="of-o" class="in" value="${esc((p.imp||{}).oferente||'')}" placeholder="PRESUPUESTO REFERENCIAL" data-v="${on(change(v=>{p.imp=p.imp||{};if(v.trim())p.imp.oferente=v;else delete p.imp.oferente}))}"></div>
+  </div></div>
+  <div class="panel"><div class="panel-h"><h2>Documentos</h2><span class="muted" style="font-size:.85rem">Número de formulario que aparecerá en cada uno</span></div>
+    <div class="list">${OFE_DOCS.map(([k,l])=>{const ck=chk.find(x=>x[0]===k);return `<div class="brow"><label style="display:flex;gap:10px;align-items:flex-start;min-width:0"><input type="checkbox" style="margin-top:4px" ${sel.includes(k)?'checked':''} data-v="${on((_,el)=>{const s2=new Set(p.ofeSel||OFE_DOCS.map(d=>d[0]));el.checked?s2.add(k):s2.delete(k);p.ofeSel=OFE_DOCS.map(d=>d[0]).filter(x=>s2.has(x));save()})}"><span><b>${esc(l)}</b><br>${ck[1]?'<span class="pill ok">Listo</span>':`<span class="pill warn">${esc(ck[2])}</span>`}</span></label>
+      <div class="actions"><input class="in" style="width:110px" aria-label="Formulario No." placeholder="Form. No." value="${esc(F[k]||'')}" data-v="${setF(k)}"><button class="btn small" data-c="${on(()=>{if(k==='cuad'){printFP(p);return}ofePrinters(p)[k]()})}">Imprimir</button></div></div>`}).join('')}</div>
+    <div class="actions" style="padding:12px 16px 16px"><button class="btn primary" data-c="${on(()=>printTodo(p,(p.ofeSel||OFE_DOCS.map(d=>d[0]))))}">Imprimir todo en un PDF</button></div></div>
+  <div class="panel"><div class="panel-h"><h2>Excel para el MFC (USHAY)</h2></div>
+    <p class="note" style="padding:12px 16px 0">Mismo contenido que PUNIS coloca en los formatos del Módulo Facilitador de la Contratación: cópialo o pégalo en la plantilla que descargues del SERCOP para tu proceso.</p>
+    <div class="actions" style="padding:12px 16px 16px">
+      <button class="btn" data-c="${on(()=>xlsxOut('presupuesto-'+slug(p.nombre)+'.xlsx',[xlsPresupuesto(p)]))}">Tabla de cantidades y precios</button>
+      <button class="btn" data-c="${on(async()=>{try{await loadCPC()}catch(e){};xlsxOut('vae-ppem-'+slug(p.nombre)+'.xlsx',[xlsVAE(p)])})}">VAE / PPEM</button>
+      <button class="btn" data-c="${on(()=>p.crono?xlsxOut('cronograma-'+slug(p.nombre)+'.xlsx',[xlsCrono(p)]):toast('Primero arma el cronograma.'))}">Cronograma</button>
+      <button class="btn primary" data-c="${on(async()=>{try{await loadCPC()}catch(e){};xlsxOut('oferta-'+slug(p.nombre)+'.xlsx',[xlsPresupuesto(p),xlsVAE(p)].concat(p.crono?[xlsCrono(p)]:[]))})}">Todo en un libro</button>
+    </div></div>
+  <p class="note">El VAE de la oferta es ${fm(v.vae)} %. Los formularios de datos del oferente, experiencia, personal y equipo se llenan directamente en el MFC del SERCOP.</p>`;
+}
 function newRubroObj(desc){return {id:uid(),cod:nextCode('rubros','R'),desc:desc||'Nuevo rubro',unidad:'u',rend:1,eq:[],mo:[],mat:[],tr:[],esp:''}}
 function viewRubroList(){
   const q=st.qR.toLowerCase();
@@ -1265,7 +1330,9 @@ function exportCSV(p){
 
 /* ---------- impresión ---------- */
 const P=document.getElementById('print');
+let COLLECT=null;
 function doPrint(html,opt){
+  if(COLLECT){COLLECT.push(html);return}
   const S=impS(),papel={A4:'A4',Carta:'letter',Oficio:'legal'}[S.papel]||'A4';
   P.className=S.lineas?'':'sinlineas';P.style.fontFamily=`"${S.fuente}", Arial, Helvetica, sans-serif`;
   P.innerHTML=`<style>@page{size:${papel} ${opt&&opt.landscape?'landscape':'portrait'};margin:12mm 10mm}</style>`+html;
@@ -1281,10 +1348,10 @@ function impM(p){const S=impS(),o=(p&&p.imp)||{},g=k=>o[k]!=null&&o[k]!==''?o[k]
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 function fechaTxt(iso,completa){const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return iso||'';return completa?`${+m[3]} de ${MESES[+m[2]-1]} de ${m[1]}`:`${m[3]}/${m[2]}/${m[1]}`}
 let PRP=null;
-function headHTML(title,p,hoja){
-  const M=impM(p);PRP=p||null;
+function headHTML(title,p,hoja,fk){
+  const M=impM(p);PRP=p||null;const F=(p&&p.formularios)||{},fno=fk&&F[fk]?'FORMULARIO No. '+F[fk]:'';hoja=[fno,hoja].filter(Boolean).join(' · ');
   return `<div class="oh">${M.logo?`<img src="${M.logo}" alt="">`:''}<div class="oh-t">${esc(M.institucion)}${M.departamento?`<small>${esc(M.departamento)}</small>`:''}</div>${M.logo?'<span style="width:120px"></span>':''}</div>
-  ${p?`<div class="ohm"><b>Proyecto:</b><span>${esc(p.nombre)}</span>${p.ubicacion?`<b>Ubicación:</b><span>${esc(p.ubicacion)}</span>`:''}<b>Oferente:</b><span>${esc(M.oferente)}</span>${M.elaborado?`<b>Elaborado:</b><span>${esc(M.elaborado)}</span>`:''}</div>`:''}
+  ${p?`<div class="ohm"><b>Proyecto:</b><span>${esc(p.nombre)}</span>${p.ubicacion?`<b>Ubicación:</b><span>${esc(p.ubicacion)}</span>`:''}<b>Oferente:</b><span>${esc(M.oferente)}</span>${M.elaborado?`<b>Elaborado:</b><span>${esc(M.elaborado)}</span>`:''}${F.codigo?`<b>Código del proceso:</b><span>${esc(F.codigo)}</span>`:''}</div>`:''}
   <div class="otit"><h1>${esc(title)}</h1>${hoja?`<span>${esc(hoja)}</span>`:''}</div>`;
 }
 function signHTML(nota){
@@ -1299,14 +1366,14 @@ function ciHTML(ci){
 }
 function printFP(p){
   const f=calcFP(p);if(!f.total){toast('El presupuesto no tiene rubros con cantidades.');return}
-  doPrint(`<div class="pg">${headHTML('Fórmula polinómica de reajuste de precios',p)}
+  doPrint(`<div class="pg">${headHTML('Fórmula polinómica de reajuste de precios',p,null,'fp')}
   <table class="p"><thead><tr><th>Símbolo</th><th>Descripción</th><th class="num">Costo directo</th><th class="num">Coeficiente</th></tr></thead><tbody>
   ${f.groups.map(x=>`<tr><td>${esc(x.sim)}</td><td>${esc(simDescP(p,x.sim))}</td><td class="num">${fm(x.cost)}</td><td class="num">${x.coef.toFixed(3)}</td></tr>`).join('')}
   <tr class="sub"><td></td><td>Total</td><td class="num">${fm(f.total)}</td><td class="num">1.000</td></tr></tbody></table>
   <p style="font:700 10.5pt/1.5 monospace;margin:12px 0">${esc(f.expr)}</p>
   <table class="p"><tbody>${FP_DEF.map(([k,v])=>`<tr><td style="width:18%"><b>${esc(k)}</b></td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
   ${signHTML()}</div>
-  <div class="pg">${headHTML('Cuadrilla tipo',p)}
+  <div class="pg">${headHTML('Cuadrilla tipo',p,null,'cuad')}
   <table class="p"><thead><tr><th>Símbolo</th><th>Descripción</th><th>Categoría</th><th class="num">Costo directo</th><th class="num">S.R.H.</th><th class="num">Horas</th><th class="num">Coeficiente</th></tr></thead><tbody>
   ${f.cuad.map(x=>`<tr><td>${esc(x.sim)}</td><td>${esc(x.desc)}</td><td>${esc(x.cat)}</td><td class="num">${fm(x.cost)}</td><td class="num">${fm(x.srh)}</td><td class="num">${fm(x.horas)}</td><td class="num">${x.coef.toFixed(3)}</td></tr>`).join('')}
   <tr class="sub"><td></td><td colspan="2">Total</td><td class="num">${fm(f.cuadCost)}</td><td></td><td class="num">${fm(f.horas)}</td><td class="num">1.000</td></tr></tbody></table>
@@ -1318,7 +1385,7 @@ function printCrono(p){
   const rows=cr.rows.map(r=>r.isG?`<tr class="g"><td></td><td colspan="4">${esc(r.i.grupo)}</td>${r.per.map(v=>`<td class="num">${v?fm(v):''}</td>`).join('')}</tr>`
     :`<tr><td>${esc(r.r?r.r.cod:'')}</td><td>${esc(r.r?r.r.desc:'')}</td><td class="num">${fq(N(r.i.cant))}</td><td class="num">${fm(r.pu)}</td><td class="num">${fm(r.tot)}</td>${r.pc.map((x,k)=>`<td class="num">${x?fm(r.vals[k])+'<br><small>'+fm(x)+' %</small>':''}</td>`).join('')}</tr>`).join('');
   const f=(l,a,fn)=>`<tr class="sub"><td></td><td colspan="3">${l}</td><td class="num">${l.startsWith('Inversión del')?fm(cr.tot):''}</td>${a.map(v=>`<td class="num">${fn(v)}</td>`).join('')}</tr>`;
-  doPrint(`<div class="pg">${headHTML('Cronograma valorado de trabajos',p)}
+  doPrint(`<div class="pg">${headHTML('Cronograma valorado de trabajos',p,null,'crono')}
   <table class="p"><thead><tr><th>Código</th><th>Descripción</th><th class="num">Cantidad</th><th class="num">P. unitario</th><th class="num">Total</th>${Array.from({length:n},(_,k)=>`<th class="num">${k+1}<br>${fm(N(c.dur),0)} ${esc(c.unidad)}</th>`).join('')}</tr></thead>
   <tbody>${rows}${f('Inversión del periodo',cr.per,v=>fm(v))}${f('Avance del periodo (%)',cr.av,v=>fm(v,3))}${f('Inversión acumulada',cr.acum,v=>fm(v))}${f('Avance acumulado (%)',cr.avAcum,v=>fm(v,3))}</tbody></table>
   <div class="pnote"><b>Plazo total:</b> ${esc(cronoPlazo(c))}</div>
@@ -1334,7 +1401,7 @@ function printPres(p){
     body+=`<tr><td class="num">${r.n}</td><td style="white-space:nowrap">${esc(codImp(r.r))}</td><td>${esc(r.r?r.r.desc:'')}</td><td>${esc(r.r?r.r.unidad:'')}</td><td class="num">${fm(N(r.i.cant))}</td><td class="num">${fm(r.pu)}</td><td class="num">${fm(r.tot)}</td></tr>`}
   close();
   const tot=M.iva?c.total:c.sub;
-  doPrint(`<div class="pg">${headHTML('Tabla de descripción de rubros, unidades, cantidades y precios',p)}
+  doPrint(`<div class="pg">${headHTML('Tabla de descripción de rubros, unidades, cantidades y precios',p,null,'pres')}
   <table class="p"><thead><tr><th class="num">No.</th><th>Cod.</th><th>Rubro / Descripción</th><th>Unidad</th><th class="num">Cantidad</th><th class="num">Precio unitario</th><th class="num">Precio global</th></tr></thead><tbody>${body}</tbody></table>
   <table class="ptot"><tr><td>Subtotal:</td><td class="num">${fm(c.sub)}</td></tr>${M.iva?`<tr><td>IVA ${fm(c.ivaP,c.ivaP%1?2:0)} %:</td><td class="num">${fm(c.iva)}</td></tr>`:''}<tr><td><b>Total:</b></td><td class="num"><b>${fm(tot)}</b></td></tr></table>
   <div class="son">SON: ${esc(sonTxt(tot))}</div>
@@ -1355,7 +1422,7 @@ function printRubros(rs,p){
         +c[s].map(x=>`<tr><td>${esc(x.it?x.it.desc:'')}${s==='mo'&&x.it&&x.it.cat?` <span style="float:right">${esc(x.it.cat)}</span>`:''}</td>${!hasR?`<td>${esc(x.it?x.it.unidad:'')}</td>`:''}<td class="num">${fq(x.A)}</td><td class="num">${fm(x.B,s==='mat'||s==='tr'?2:2)}</td>${hasR?`<td class="num">${fm(x.C,2)}</td><td class="num">${fm(x.R,5)}</td>`:''}<td class="num">${fm(x.D,5)}</td></tr>`).join('')
         +(s==='tr'?c.trAuto.map(x=>`<tr><td>${esc(x.it.desc)}</td><td>${esc(x.it.unidad)}</td><td class="num">${fq(x.A)}</td><td class="num">${fm(x.B,2)}</td><td class="num">${fm(x.D,5)}</td></tr>`).join(''):'');
       return `<table class="p"><caption>${t}</caption><thead><tr>${head.map((h,i)=>`<th class="${i?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${lines}<tr class="sub"><td colspan="${head.length-1}" style="text-align:right">SUBTOTAL ${{eq:'M',mo:'N',mat:'O',tr:'P'}[s]}</td><td class="num">${fm(tot,5)}</td></tr></tbody></table>`};
-    return `<div class="pg">${headHTML('Análisis de precios unitarios',p,'HOJA '+(ix+1)+' DE '+n)}
+    return `<div class="pg">${headHTML('Análisis de precios unitarios',p,'HOJA '+(ix+1)+' DE '+n,'apu')}
     <div class="pm"><b>Rubro:</b><span>${esc(codImp(r)||r.cod)}</span><b>Unidad:</b><span>${esc(r.unidad)}</span><b>Detalle:</b><span style="grid-column:span 3">${esc(r.desc)}</span>${r.spec?`<b>Especificaciones:</b><span style="grid-column:span 3">${esc(r.spec)}${r.esp?' · '+esc(r.esp):''}</span>`:r.esp?`<b>Especificaciones:</b><span style="grid-column:span 3">${esc(r.esp)}</span>`:''}${r.cpc?`<b>CPC:</b><span style="grid-column:span 3">${esc(r.cpc)}</span>`:''}</div>
     ${tb('eq','Equipo',['Descripción','Cantidad A','Tarifa B','Costo hora C=A×B','Rendimiento R','Costo D=C×R'])}
     ${tb('mo','Mano de obra',['Descripción','Cantidad A','Jornal/hr B','Costo hora C=A×B','Rendimiento R','Costo D=C×R'])}
