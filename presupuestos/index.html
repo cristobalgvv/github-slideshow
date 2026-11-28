@@ -110,6 +110,10 @@ input.in[readonly]{cursor:pointer}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 16px 0;font-size:.85rem;color:var(--muted)}
 .legend i{display:inline-block;vertical-align:middle;margin-right:6px}
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:.82rem;line-height:1.35;white-space:nowrap;transform:translate(-50%,-110%);z-index:3}
+.inc-row{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(0,2fr) auto;gap:6px 14px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+.inc-row .bar-h{height:14px;border-radius:0 4px 4px 0;background:var(--c1);min-width:2px}
+.inc-row b{font-variant-numeric:tabular-nums}
+@media (max-width:560px){.inc-row{grid-template-columns:1fr auto}.inc-row .track{grid-column:1/-1;order:3}}
 .fp-expr{font:600 1rem/1.6 var(--f-code);padding:16px;background:var(--sunken);border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .sim{width:74px;text-transform:uppercase;font-weight:650}
 .bar-mini{height:6px;border-radius:3px;background:var(--accent);opacity:.75;min-width:2px}
@@ -158,7 +162,7 @@ table.t tfoot td{font-weight:650;background:var(--sunken)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line);border-radius:0 0 var(--r) var(--r);overflow:hidden}
 .kpi{background:var(--surface);padding:12px 16px}
 .kpi span{display:block;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
-.kpi b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.kpi b{font-size:1.15rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpi.main b{color:var(--total);font-size:1.35rem}
 .note{font-size:.82rem;color:var(--muted);padding:0 2px}
 .banner{background:var(--accent-soft);color:var(--ink);padding:10px 14px;border-radius:var(--r);font-size:.88rem}
@@ -396,7 +400,7 @@ const insUse=(col,id)=>{const s=Object.keys(SEC).find(k=>SEC[k]===col);return db
 function nextCode(col,pre){let m=0;for(const x of db[col]){const c=String(x.cod||'');if(!c.startsWith(pre+'-'))continue;const k=parseInt(c.slice(pre.length+1),10);if(k>m)m=k}return pre+'-'+String(m+1).padStart(col==='rubros'?3:2,'0')}
 
 /* ---------- estado y eventos ---------- */
-const st={fb:'',fbI:'',fbP:'',tab:'pres',presId:null,rubroId:null,from:null,insTipo:'materiales',qR:'',qI:'',qP:''};
+const st={insP:'mat',fb:'',fbI:'',fbP:'',tab:'pres',presId:null,rubroId:null,from:null,insTipo:'materiales',qR:'',qI:'',qP:''};
 let H=new Map(),hc=0;
 const on=fn=>{const k=String(++hc);H.set(k,fn);return k};
 const main=document.getElementById('main'),modal=document.getElementById('modal');
@@ -449,7 +453,7 @@ function render(){
   H=new Map();
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===st.tab?'page':'false'));
   let h='';
-  if(st.tab==='pres')h=st.presId?(st.sub==='fp'?viewFP():st.sub==='crono'?viewCrono():viewPres()):viewPresList();
+  if(st.tab==='pres')h=st.presId?(st.sub==='fp'?viewFP():st.sub==='crono'?viewCrono():st.sub==='ins'?viewInsP():viewPres()):viewPresList();
   else if(st.tab==='rubros')h=st.rubroId?viewRubro():viewRubroList();
   else if(st.tab==='insumos')h=viewInsumos();
   else h=viewAjustes();
@@ -504,6 +508,7 @@ function viewPres(){
       <button class="btn" data-c="${on(()=>printAPUs(p))}">APU en PDF</button>
       <button class="btn" data-c="${on(()=>{st.sub='fp';render();scrollTo(0,0)})}">Fórmula polinómica</button>
       <button class="btn" data-c="${on(()=>{st.sub='crono';render();scrollTo(0,0)})}">Cronograma</button>
+      <button class="btn" data-c="${on(()=>{st.sub='ins';render();scrollTo(0,0)})}">Insumos e incidencias</button>
       <button class="btn" data-c="${on(()=>exportCSV(p))}">Excel (CSV)</button>
       <button class="btn" data-c="${on(()=>{const cp=JSON.parse(JSON.stringify(p));cp.id=uid();cp.ejemplo=false;cp.nombre=p.nombre+' (copia)';cp.fecha=today();cp.items.forEach(i=>i.id=uid());db.presupuestos.push(cp);save();st.presId=cp.id;render();toast('Presupuesto duplicado')})}">Duplicar</button>
       <button class="btn danger" data-c="${on(()=>ask('¿Eliminar «'+p.nombre+'»?','Eliminar',()=>{db.presupuestos=db.presupuestos.filter(x=>x!==p);save();st.presId=null;render();toast('Presupuesto eliminado')}))}">Eliminar</button>
@@ -651,6 +656,76 @@ document.addEventListener('pointermove',e=>{
   t.innerHTML=`<b>Periodo ${k+1}</b><br>Inversión ${money(cr.per[k])}<br>Avance ${fm(cr.av[k],3)} %<br>Acumulado ${fm(cr.avAcum[k],3)} %`;
   t.style.left=(e.clientX-box.left)+'px';t.style.top=(e.clientY-box.top)+'px';t.hidden=false;
 });
+/* ---------- insumos del presupuesto e incidencias (listados de PUNIS) ---------- */
+function calcInsP(p){
+  const ind=presInd(p),ci=ciOf(p),cache={};const M=new Map(),E=new Map(),O=new Map(),T=new Map();let hm=0;
+  const add=(map,it,a,b)=>{const o=map.get(it.id)||{it,q:0,cost:0};o.q+=a;o.cost+=b;map.set(it.id,o)};
+  for(const i of p.items){
+    if(i.grupo!==undefined)continue;const r=byId('rubros',i.rubroId);if(!r)continue;
+    const c=cache[r.id]||(cache[r.id]=calcRubro(r,ind,ci)),q=N(i.cant);
+    c.mat.forEach(x=>x.it&&add(M,x.it,q*x.A,q*x.D));
+    c.eq.forEach(x=>x.it&&add(E,x.it,q*x.A*x.R,q*x.D));
+    c.mo.forEach(x=>x.it&&add(O,x.it,q*x.A*x.R,q*x.D));
+    c.trAuto.forEach(x=>add(T,x.it,q*x.A,q*x.D));c.tr.forEach(x=>x.it&&add(T,x.it,q*x.A,q*x.D));
+    hm+=q*c.herr;
+  }
+  const fin=(map,sortCat)=>[...map.values()].map(o=>({...o,cost:r2(o.cost)})).filter(o=>o.q||o.cost)
+    .sort(sortCat?(a,b)=>String(a.it.cat||'').localeCompare(String(b.it.cat||''),'es')||a.it.desc.localeCompare(b.it.desc,'es'):(a,b)=>a.it.desc.localeCompare(b.it.desc,'es'));
+  const mat=fin(M),eq=fin(E),mo=fin(O,true),tr=fin(T);
+  const sum=a=>r2(a.reduce((t,x)=>t+x.cost,0));
+  const tMat=sum(mat),tEq=r2(sum(eq)+r2(hm)),tMo=sum(mo),tTr=sum(tr),cd=r2(tMat+tEq+tMo+tTr);
+  const pres=calcPres(p),iu=r2(pres.sub-cd),total=pres.sub;
+  const inc=[['Mano de obra',tMo],['Equipos',tEq],['Materiales',tMat]].concat(tTr?[['Transporte',tTr]]:[]).concat([['Indirectos y utilidad',iu]]).map(([k,v])=>({k,v,coef:total?v/total:0}));
+  return {mat,eq,mo,tr,hm:r2(hm),tMat,tEq,tMo,tTr,cd,iu,total,inc,ind};
+}
+function insTables(x,print){
+  const cls=print?'p':'t',tf=(n,v)=>print?`<tr class="sub"><td colspan="${n}">Total</td><td class="num">${fm(v)}</td></tr>`:`<tfoot><tr><td colspan="${n}">Total</td><td class="num">${fm(v)}</td></tr></tfoot>`;
+  const wrap=h=>print?h:`<div class="tbl">${h}</div>`;
+  return {
+    mat:wrap(`<table class="${cls}"><thead><tr><th>Descripción</th><th>Unidad</th><th class="num">Precio unit.</th><th class="num">Cantidad</th><th class="num">Costo total</th></tr></thead><tbody>
+      ${x.mat.map(o=>`<tr><td class="desc">${esc(o.it.desc)}</td><td>${esc(o.it.unidad)}</td><td class="num">${fm(N(o.it.precio))}</td><td class="num">${fm(o.q)}</td><td class="num">${fm(o.cost)}</td></tr>`).join('')}${print?tf(4,x.tMat):''}</tbody>${print?'':tf(4,x.tMat)}</table>`),
+    eq:wrap(`<table class="${cls}"><thead><tr><th>Descripción</th><th class="num">Costo × hora</th><th class="num">Horas-equipo</th><th class="num">Costo total</th></tr></thead><tbody>
+      ${x.hm?`<tr><td class="desc">Herramienta menor (% total)</td><td></td><td></td><td class="num">${fm(x.hm)}</td></tr>`:''}
+      ${x.eq.map(o=>`<tr><td class="desc">${esc(o.it.desc)}</td><td class="num">${fm(N(o.it.precio))}</td><td class="num">${fm(o.q)}</td><td class="num">${fm(o.cost)}</td></tr>`).join('')}${print?tf(3,x.tEq):''}</tbody>${print?'':tf(3,x.tEq)}</table>`),
+    mo:wrap(`<table class="${cls}"><thead><tr><th>Descripción</th><th>Cat.</th><th class="num">Sal. real × hora</th><th class="num">Horas-hombre</th><th class="num">Costo total</th></tr></thead><tbody>
+      ${x.mo.map(o=>`<tr><td class="desc">${esc(o.it.desc)}</td><td>${esc(o.it.cat||'')}</td><td class="num">${fm(N(o.it.precio))}</td><td class="num">${fm(o.q)}</td><td class="num">${fm(o.cost)}</td></tr>`).join('')}${print?tf(4,x.tMo):''}</tbody>${print?'':tf(4,x.tMo)}</table>`),
+    tr:wrap(`<table class="${cls}"><thead><tr><th>Material transportado</th><th>Unidad</th><th class="num">Tarifa</th><th class="num">Cantidad</th><th class="num">Costo total</th></tr></thead><tbody>
+      ${x.tr.map(o=>`<tr><td class="desc">${esc(o.it.desc)}</td><td>${esc(o.it.unidad)}</td><td class="num">${fm(o.q?o.cost/o.q:0,4)}</td><td class="num">${fm(o.q)}</td><td class="num">${fm(o.cost)}</td></tr>`).join('')||`<tr><td colspan="5" class="empty">Este presupuesto no tiene transporte.</td></tr>`}${print?tf(4,x.tTr):''}</tbody>${print?'':tf(4,x.tTr)}</table>`)
+  };
+}
+function viewInsP(){
+  const p=byId('presupuestos',st.presId);if(!p){st.sub=null;return viewPresList()}
+  const x=calcInsP(p),T=insTables(x),tab=st.insP;
+  const tabs=[['mat','Materiales',x.mat.length],['eq','Equipo',x.eq.length+(x.hm?1:0)],['mo','Mano de obra',x.mo.length],['tr','Transporte',x.tr.length],['inc','Incidencias','']];
+  const maxC=Math.max(...x.inc.map(o=>o.coef),0.0001);
+  const inc=`<div class="panel"><div class="panel-h"><h2>Cuadro de incidencia de costos</h2></div>
+    ${x.inc.map(o=>`<div class="inc-row"><span>${esc(o.k)}</span><div class="track"><div class="bar-h" style="width:${o.coef/maxC*100}%" title="${fm(o.coef*100,2)} %"></div></div><span style="text-align:right"><b>${fm(o.coef*100,2)} %</b><br><span class="muted" style="font-size:.82rem">${money(o.v)}</span></span></div>`).join('')}
+    <div class="totals"><span class="k">Costo directo</span><span class="v">${money(x.cd)}</span><span class="k">Indirectos y utilidad</span><span class="v">${money(x.iu)}</span><span class="k grand">Costo total de la obra</span><span class="v grand">${money(x.total)}</span></div></div>
+    <p class="note">Indirectos y utilidad = total del presupuesto sin IVA − costo directo; incluye el efecto del redondeo de los precios unitarios a centavos, como en PUNIS.</p>`;
+  return `<div><button class="back" data-c="${on(()=>{st.sub=null;render()})}">‹ ${esc(p.nombre||'Presupuesto')}</button></div>
+  <div class="bar"><div class="grow"><h1>Insumos e incidencias</h1><div class="muted">Cantidades y costos de todo el presupuesto · costo directo ${money(x.cd)}</div></div>
+    <div class="actions"><button class="btn" data-c="${on(()=>printInsP(p))}">Imprimir / PDF</button><button class="btn" data-c="${on(()=>exportInsCSV(p))}">Excel (CSV)</button></div></div>
+  <div class="kpis panel" style="border-radius:var(--r)"><div class="kpi"><span>Materiales</span><b>${money(x.tMat)}</b></div><div class="kpi"><span>Equipo</span><b>${money(x.tEq)}</b></div><div class="kpi"><span>Mano de obra</span><b>${money(x.tMo)}</b></div>${x.tTr?`<div class="kpi"><span>Transporte</span><b>${money(x.tTr)}</b></div>`:''}<div class="kpi main"><span>Costo directo</span><b>${money(x.cd)}</b></div></div>
+  <div class="seg" role="group" aria-label="Listado">${tabs.map(([k,l,n])=>`<button aria-pressed="${k===tab}" data-c="${on(()=>{st.insP=k;render()})}">${l}${n!==''?` <span class="muted">${n}</span>`:''}</button>`).join('')}</div>
+  ${tab==='inc'?inc:`<div class="panel">${T[tab]}</div>`}`;
+}
+function printInsP(p){
+  const x=calcInsP(p),T=insTables(x,true);if(!x.cd){toast('El presupuesto no tiene rubros con cantidades.');return}
+  const pg=(t,h)=>`<div class="pg">${headHTML(t,p)}${h}${signHTML()}</div>`;
+  doPrint(pg('Listado de materiales',T.mat)+pg('Listado de equipo',T.eq)+pg('Listado de mano de obra',T.mo)+(x.tTr?pg('Listado de transporte',T.tr):'')
+    +pg('Cuadro de incidencia de costos',`<table class="p"><thead><tr><th>Componente</th><th class="num">Valor (USD)</th><th class="num">Coeficiente de incidencia</th></tr></thead><tbody>
+      ${x.inc.map(o=>`<tr><td>${esc(o.k)}</td><td class="num">${fm(o.v)}</td><td class="num">${fm(o.coef,4)}</td></tr>`).join('')}<tr class="sub"><td>Total</td><td class="num">${fm(x.total)}</td><td class="num">1,0000</td></tr></tbody></table>
+      <table class="ptot"><tr><td>Costo directo</td><td class="num">${money(x.cd)}</td></tr><tr><td>Indirectos y utilidad</td><td class="num">${money(x.iu)}</td></tr><tr><td><b>Costo total de la obra</b></td><td class="num"><b>${money(x.total)}</b></td></tr></table>`));
+}
+function exportInsCSV(p){
+  const x=calcInsP(p),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',n=(v,d=2)=>fm(v,d).replace(/\./g,'');const L=[['Proyecto',p.nombre],[]];
+  L.push(['MATERIALES'],['Descripción','Unidad','Precio unit.','Cantidad','Costo total']);x.mat.forEach(o=>L.push([o.it.desc,o.it.unidad,n(N(o.it.precio)),n(o.q),n(o.cost)]));L.push(['','','','Total',n(x.tMat)],[]);
+  L.push(['EQUIPO'],['Descripción','Costo x hora','Horas-equipo','Costo total']);if(x.hm)L.push(['Herramienta menor','','',n(x.hm)]);x.eq.forEach(o=>L.push([o.it.desc,n(N(o.it.precio)),n(o.q),n(o.cost)]));L.push(['','','Total',n(x.tEq)],[]);
+  L.push(['MANO DE OBRA'],['Descripción','Categoría','Sal. real x hora','Horas-hombre','Costo total']);x.mo.forEach(o=>L.push([o.it.desc,o.it.cat||'',n(N(o.it.precio)),n(o.q),n(o.cost)]));L.push(['','','','Total',n(x.tMo)],[]);
+  if(x.tTr){L.push(['TRANSPORTE'],['Material','Unidad','Cantidad','Costo total']);x.tr.forEach(o=>L.push([o.it.desc,o.it.unidad,n(o.q),n(o.cost)]));L.push(['','','Total',n(x.tTr)],[])}
+  L.push(['INCIDENCIAS'],['Componente','Valor','Coeficiente']);x.inc.forEach(o=>L.push([o.k,n(o.v),n(o.coef,4)]));L.push(['Total',n(x.total),'1,0000']);
+  giveFile('insumos-'+slug(p.nombre)+'.csv','\ufeff'+L.map(r=>r.map(q).join(';')).join('\r\n'),'text/csv');
+}
 function newRubroObj(desc){return {id:uid(),cod:nextCode('rubros','R'),desc:desc||'Nuevo rubro',unidad:'u',rend:1,eq:[],mo:[],mat:[],tr:[],esp:''}}
 function viewRubroList(){
   const q=st.qR.toLowerCase();
