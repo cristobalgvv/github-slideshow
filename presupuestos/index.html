@@ -96,6 +96,11 @@ input.in[readonly]{cursor:pointer}
 .ci-row{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
 .ci-row label{font-size:.9rem}
 .ci-row input{text-align:right}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+@media (max-width:560px){.brow{grid-template-columns:1fr}}
+.fp-expr{font:600 1rem/1.6 var(--f-code);padding:16px;background:var(--sunken);border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.sim{width:74px;text-transform:uppercase;font-weight:650}
+.bar-mini{height:6px;border-radius:3px;background:var(--accent);opacity:.75;min-width:2px}
 .ci-tot{display:flex;justify-content:space-between;align-items:baseline;padding:12px 16px;border-top:1px solid var(--line);font-weight:650}
 .ci-tot b{font-size:1.3rem;color:var(--total);font-variant-numeric:tabular-nums}
 input.in:focus,select.in:focus{background:var(--surface);border-color:var(--accent);outline:none}
@@ -231,19 +236,27 @@ const OLD_SAMPLE=['Concretera 1 saco','Vibrador de hormigón','Andamio metálico
   'Excavación manual en suelo sin clasificar, h=0–2 m',"Hormigón simple f'c=210 kg/cm² (incluye vibrado)",'Acero de refuerzo fy=4200 kg/cm² (corte, doblado y colocación)','Mampostería de bloque e=15 cm, mortero 1:6','Enlucido vertical paleteado fino, mortero 1:4','Pintura látex interior, 2 manos, incluye empaste'];
 
 /* ---------- almacenamiento ---------- */
-let storageOK=true,IDX=null;
-function load(){
-  try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&d.rubros)return d}}catch(e){storageOK=false}
+let storageOK=true,IDX=null,idb=null,saveT=null;
+function idbOpen(){return new Promise((res,rej)=>{try{const r=indexedDB.open('presupuestos-obra',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+function idbGet(k){return new Promise((res,rej)=>{const q=idb.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+function idbSet(k,v){return new Promise((res,rej)=>{const tx=idb.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}
+async function load(){
+  try{idb=await idbOpen();const d=await idbGet('db');if(d&&d.rubros)return d}catch(e){idb=null}
+  try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&d.rubros)return d}}catch(e){}
   return seed();
 }
-function save(){
-  IDX=null;
-  try{localStorage.setItem(KEY,JSON.stringify(db));storageOK=true}catch(e){if(storageOK)toast('No se pudo guardar en este dispositivo. Exporta un respaldo.');storageOK=false}
+/* guarda en IndexedDB (sin el límite de 5 MB de localStorage); si no existe, en localStorage */
+function save(){IDX=null;clearTimeout(saveT);saveT=setTimeout(flush,250)}
+async function flush(){
+  clearTimeout(saveT);saveT=null;
+  if(idb){try{await idbSet('db',db);storageOK=true;try{localStorage.removeItem(KEY)}catch(e){}return}catch(e){}}
+  try{localStorage.setItem(KEY,JSON.stringify(db));storageOK=true}catch(e){if(storageOK){storageOK=false;toast('No se pudo guardar en este dispositivo. Exporta un respaldo.');render()}}
 }
-let db=load();
-if(!db.bases)db.bases={};
-save();
-try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&saveT)flush()});
+let db=seed();
+const BASES=[{"id":"gpm2019","file":"gpm-2019.json","nombre":"GPM Manabí 2019","corto":"GPM 2019","cat":"inst","entidad":"Gobierno Provincial de Manabí","fecha":"24/07/2019","rubros":601,"insumos":497,"kb":281},{"id":"gpm2024","file":"gpm2024.json","nombre":"GPM Manabí 2024 · Feria de materiales","corto":"GPM 2024","cat":"inst","entidad":"Gobierno Provincial de Manabí","fecha":"04/01/2024","rubros":409,"insumos":385,"kb":196},{"id":"portoviejo","file":"portoviejo.json","nombre":"GADM Portoviejo","corto":"Portoviejo","cat":"inst","entidad":"GAD Municipal de Portoviejo","fecha":"","rubros":2941,"insumos":2876,"kb":1473},{"id":"colta19","file":"colta19.json","nombre":"GADM Colta 2019 · Base referencial","corto":"Colta 2019","cat":"inst","entidad":"GAD Municipal de Colta","fecha":"19/08/2019","rubros":1668,"insumos":1612,"kb":805,"nota":"Muchos materiales vienen sin precio en el original: complétalos en Insumos."},{"id":"colta13","file":"colta13.json","nombre":"GADM Colta 2013 · Base general","corto":"Colta 2013","cat":"inst","entidad":"GAD Municipal de Colta","fecha":"","rubros":409,"insumos":514,"kb":206,"nota":"Muchos materiales vienen sin precio en el original: complétalos en Insumos."},{"id":"sucumbios22","file":"sucumbios22.json","nombre":"GADM Sucumbíos 2022 · Rubros referenciales","corto":"Sucumbíos 2022","cat":"inst","entidad":"GAD Municipal de Sucumbíos","fecha":"23/09/2022","rubros":415,"insumos":697,"kb":250,"nota":"La mayoría de materiales vienen sin precio en el original: complétalos en Insumos."},{"id":"civil17","file":"civil17.json","nombre":"Base civil 2017","corto":"Civil 2017","cat":"gen","entidad":"Base general de obra civil","fecha":"","rubros":1078,"insumos":1267,"kb":603,"nota":"El original no trae la unidad de los rubros."},{"id":"edif1","file":"edif1.json","nombre":"Edificaciones I","corto":"Edificaciones I","cat":"esp","entidad":"GAD Municipal de Lago Agrio","fecha":"","rubros":500,"insumos":450,"kb":235},{"id":"edif2","file":"edif2.json","nombre":"Edificaciones II","corto":"Edificaciones II","cat":"esp","entidad":"GAD Municipal de Lago Agrio","fecha":"","rubros":189,"insumos":229,"kb":85},{"id":"agua","file":"agua.json","nombre":"Agua potable","corto":"Agua potable","cat":"esp","entidad":"GAD Municipal de Lago Agrio","fecha":"","rubros":352,"insumos":389,"kb":148,"nota":"El original no trae la unidad de los rubros."},{"id":"vias","file":"vias.json","nombre":"Vías","corto":"Vías","cat":"esp","entidad":"GAD Municipal de Lago Agrio","fecha":"","rubros":126,"insumos":120,"kb":65},{"id":"elec14","file":"elec14.json","nombre":"Eléctricas 2014","corto":"Eléctricas 2014","cat":"esp","entidad":"","fecha":"28/01/2016","rubros":223,"insumos":390,"kb":124},{"id":"sanit14","file":"sanit14.json","nombre":"Sanitarias 2014","corto":"Sanitarias 2014","cat":"esp","entidad":"","fecha":"28/01/2016","rubros":232,"insumos":254,"kb":118},{"id":"amb14","file":"amb14.json","nombre":"Impacto ambiental y señalización 2014","corto":"Ambiental 2014","cat":"esp","entidad":"","fecha":"28/01/2016","rubros":46,"insumos":61,"kb":21}];
+const BASE_CATS=[['inst','Bases institucionales','Bases de precios de gobiernos provinciales y municipales.'],['esp','Bases por especialidad','Rubros agrupados por tipo de obra.'],['gen','Bases generales','Recopilaciones generales de obra civil.']];
+const baseShort=id=>id?((BASES.find(b=>b.id===id)||{}).corto||id):'Propio';
 
 /* ---------- cálculos ---------- */
 const byId=(col,id)=>{if(!IDX)IDX={};let m=IDX[col];if(!m||m.n!==db[col].length||m.a!==db[col]){m=IDX[col]=new Map(db[col].map(x=>[x.id,x]));m.n=db[col].length;m.a=db[col]}return m.get(id)};
@@ -294,12 +307,84 @@ function calcPres(p){
   sub=r2(sub);const ivaP=presIva(p);const iva=r2(sub*ivaP/100);
   return {rows,sub,ivaP,iva,total:r2(sub+iva),ind};
 }
+/* ---------- fórmula polinómica y cuadrilla tipo (método PUNIS) ---------- */
+const SIM_DEF=[['A','Perfiles estructurales de acero'],['AD','Placas y adoquines de piedra (cortada manualmente)'],['AS','Betún petróleo (asfalto) (O)'],['B','Mano de obra'],['C','Cemento Portland-Sacos'],
+  ['E','Equipo y maquinaria de construc. vial'],['G','Combustibles (precios nacionales subsidiados) (O)'],['H','Acero en barras'],['IE','Alambres y cables para inst. eléctricas'],['IS','Tubería de PVC y accesorios'],
+  ['M','Madera aserrada, cepillada y/o escuadrada (preparada)'],['MM','Mallas metálicas (gaviones)'],['P','Materiales pétreos'],['R','Repuestos para maquinaria de construcción'],['X','I.P.C. nacional']];
+/* categoría salarial → símbolo de la cuadrilla tipo (tabla de PUNIS) */
+const CATE={'I':'B','II':'C','III':'D','IV':'E','V':'F','AYLAB':'G','LAB 1':'H','LAB 2':'I','LAB 3':'J','TOP P':'K','TOP 1':'L','TOP 2':'M','TOP 3':'N','TOP 4':'O','DIB 1':'P','DIB 2':'Q','DIB 3':'R','TIPOE':'S','TIPOD':'T','TIPOC':'U','TIPOB':'V','SNTIT':'W','OEP 1':'X','OEP 2':'Y','MEP 1':'Z',
+  'CNSRJ':'Z1','EO B3':'Z2','EO C1':'Z3','EO C2':'Z4','EO C3':'Z5','EO D2':'Z6','EO E1':'Z7','EO E2':'Z8','TC D2':'Z9','TD D1':'Z10','TE C3':'Z11','TE C2':'Z12','TE C1':'Z13','TD C1':'Z14','OP C1':'Z15','OP C2':'Z16','MM C1':'Z17','ST C3':'Z18','ST D2':'Z19','EO B1':'Z20','OP C3':'Z21','MM C3':'Z22','CH C1':'Z23','CH C2':'Z24','CH C3':'Z25','CH D2':'Z26'};
+const CATE_D={'Z2':'Estructura ocupacional B3','Z3':'Estructura ocupacional C1','Z4':'Estructura ocupacional C2','Z5':'Estructura ocupacional C3','Z6':'Estructura ocupacional D2','Z7':'Estructura ocupacional E1','Z8':'Estructura ocupacional E2','Z15':'Operador equipo pesado C1','Z16':'Operador equipo pesado C2','Z17':'Mecánico equipo pesado caminero C1','Z20':'Estructura ocupacional B1','Z21':'Operador equipo pesado C3','Z22':'Mecánico equipo liviano C3','Z23':'Chofer C1','Z24':'Chofer C2','Z25':'Chofer C3','Z26':'Chofer D2'};
+const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function guessSim(desc){
+  const t=norm(desc);
+  const R=[[/cemento/,'C'],[/gavion|triple torsion/,'MM'],[/kerex|diesel|gasolina|combustible/,'G'],[/asfalt|emulsion|imprimacion|\bmc-?\d|\brc-?\d|\bap-?\d/,'AS'],[/adoqu/,'AD'],[/perfil|angulo|platina|acero estructural|tubo estructural|correa g|plancha de acero|viga/,'A'],
+    [/acero|hierro|varilla|malla electro|alambre|grapa|clavo/,'H'],[/petreo|arena|ripio|piedra|grava|lastre|sub ?-?base|base clase|mejoramiento|material granular|cascajo|chispa|polvo de/,'P'],
+    [/madera|tabla|encofrado|\btira|pingo|cuarton|duela|triplex|plywood|guadua|alfajia/,'M'],[/tuber|\btubo|codo|\btee\b|union|valvula|pvc|polietileno|sanitari|grifer|inodoro|lavamanos/,'IS'],
+    [/cable|breaker|luminaria|tomacorriente|interruptor|conductor|electric|transformador|foco|lampara/,'IE']];
+  for(const [re,sm] of R)if(re.test(t))return sm;return 'X';
+}
+const catSim=cat=>CATE[String(cat||'').toUpperCase().replace(/\s+/g,' ').trim()]||'';
+function simCatalog(){if(!db.settings.simbolos)db.settings.simbolos=SIM_DEF.map(([s,d])=>({s,d}));return db.settings.simbolos}
+const simDesc=sm=>(simCatalog().find(x=>x.s===sm)||{}).d||'';
+function coef3(rows,key,pref){ /* coeficientes a 3 decimales; la diferencia de redondeo se aplica al primero de la lista que la admite (regla de PUNIS) */
+  const tot=rows.reduce((t,x)=>t+x[key],0);if(!tot)return 0;
+  rows.forEach(x=>x.coef=Math.round(x[key]/tot*1000)/1000);
+  const tc=Math.round((rows.reduce((t,x)=>t+x.coef,0)-1)*1000)/1000;
+  if(tc){const r=(pref&&rows.find(x=>x.sim===pref&&x.coef-tc>0))||rows.find(x=>x.coef>tc&&x.coef-tc>0);if(r){r.coef=Math.round((r.coef-tc)*1000)/1000;r.ajuste=-tc}}
+  return tot;
+}
+function calcFP(p){
+  const ind=presInd(p),ci=ciOf(p),sim=p.sim||{};const mats=new Map(),mo=new Map();let eq=0,tr=0,hm=0;const cache={};
+  for(const i of p.items){
+    if(i.grupo!==undefined)continue;const r=byId('rubros',i.rubroId);if(!r)continue;
+    const c=cache[r.id]||(cache[r.id]=calcRubro(r,ind,ci));const q=N(i.cant);
+    for(const x of c.mat){if(!x.it)continue;const m=mats.get(x.it.id)||{it:x.it,cant:0,cost:0};m.cant+=q*x.A;m.cost+=q*x.D;mats.set(x.it.id,m)}
+    for(const x of c.eq)eq+=q*x.D;hm+=q*c.herr;tr+=q*c.trT;
+    for(const x of c.mo){if(!x.it)continue;const m=mo.get(x.it.id)||{it:x.it,cost:0};m.cost+=q*x.D;mo.set(x.it.id,m)}
+  }
+  const comps=[...mats.values()].map(m=>({key:m.it.id,desc:m.it.desc,unidad:m.it.unidad,cant:m.cant,cost:r2(m.cost),sim:(sim[m.it.id]||m.it.sim||guessSim(m.it.desc)).toUpperCase(),mat:m.it}))
+    .sort((a,b)=>b.cost-a.cost);
+  let moT=0;mo.forEach(m=>moT+=m.cost);
+  const requ=eq+tr,des=fpDesglose(p);let mec=0;
+  if(des){
+    comps.push({key:'_eq',desc:'Equipo propiamente dicho (52 %)',cost:r2(requ*.52),sim:sim._eq||'E'});
+    comps.push({key:'_rep',desc:'Repuestos (26 %)',cost:r2(requ*.26),sim:sim._rep||'R'});
+    comps.push({key:'_comb',desc:'Combustible (8 %)',cost:r2(requ*.08),sim:sim._comb||'G'});
+    comps.push({key:'_var',desc:'Varios de equipo (3 %)',cost:r2(requ*.03),sim:sim._var||'X'});
+    mec=r2(requ*.11);comps.push({key:'_mec',desc:'Mecánico de mantenimiento (11 %)',cost:mec,sim:sim._mec||'B'});
+  }else comps.push({key:'_eq',desc:'Equipo propiamente dicho (100 %, incluye transporte)',cost:r2(requ),sim:sim._eq||'E'});
+  comps.push({key:'_hm',desc:'Herramienta menor',cost:r2(hm),sim:sim._hm||'X'});
+  comps.push({key:'_mo',desc:'Mano de obra',cost:r2(moT),sim:sim._mo||'B'});
+  const g=new Map();for(const x of comps){if(!x.cost)continue;const o=g.get(x.sim)||{sim:x.sim,cost:0,n:0};o.cost+=x.cost;o.n++;g.set(x.sim,o)}
+  const groups=[...g.values()].sort((a,b)=>a.sim.localeCompare(b.sim,'es',{numeric:true}));groups.forEach(x=>x.cost=r2(x.cost));
+  const total=coef3(groups,'cost',(p.fpAdj||{}).f);
+  /* cuadrilla tipo agrupada por símbolo de categoría, como en PUNIS */
+  const cg=new Map();
+  for(const m of mo.values()){const sm=catSim(m.it.cat)||('('+(m.it.cat||'sin categoría')+')');const o=cg.get(sm)||{sim:sm,cat:m.it.cat||'',desc:CATE_D[sm]||m.it.cat||m.it.desc,cost:0,horas:0,srh:N(m.it.precio)};
+    o.cost+=m.cost;o.horas+=N(m.it.precio)?m.cost/N(m.it.precio):0;cg.set(sm,o)}
+  if(mec){const srh=fpSrhMec(p);const o=cg.get('Z17')||{sim:'Z17',cat:'MM C1',desc:CATE_D.Z17,cost:0,horas:0,srh};o.cost+=mec;o.horas+=srh?mec/srh:0;cg.set('Z17',o)}
+  const cuad=[...cg.values()].map(o=>({...o,cost:r2(o.cost),horas:r2(o.horas),srh:o.horas?r2(o.cost/o.horas):o.srh})).filter(x=>x.cost)
+    .sort((a,b)=>a.sim.localeCompare(b.sim,'es'));
+  const horas=coef3(cuad,'horas',(p.fpAdj||{}).c);
+  const expr='Pr = Po ('+groups.map(x=>x.coef.toFixed(3)+' '+x.sim+'1/'+x.sim+'o').join(' + ')+')';
+  return {comps,groups,total:r2(total),cuad,horas:r2(horas),cuadCost:r2(cuad.reduce((t,x)=>t+x.cost,0)),expr};
+}
+const fpDesglose=p=>p.fpDesglose!=null?!!p.fpDesglose:db.settings.desgloseEq!==false;
+function fpSrhMec(p){if(N(p.srhMec))return N(p.srhMec);const op=db.manoObra.find(x=>/^OP C1$/i.test(String(x.cat||'').trim()));return op?N(op.precio):3.93}
+const FP_DEF=[['Pr','Valor reajustado del anticipo o de la planilla.'],['Po','Valor del anticipo o de la planilla calculado con las cantidades de obra ejecutadas a los precios unitarios contractuales, descontada la parte proporcional del anticipo, de haberlo pagado.'],
+  ['Bo','Sueldos y salarios mínimos de una cuadrilla tipo, fijados por ley o acuerdo ministerial para las correspondientes ramas de actividad, más remuneraciones adicionales y obligaciones patronales, vigentes treinta días antes de la fecha de cierre de presentación de ofertas.'],
+  ['B1','Sueldos y salarios mínimos de la misma cuadrilla tipo, con remuneraciones adicionales y obligaciones patronales, vigentes a la fecha de pago del anticipo o de las planillas.'],
+  ['Co, Do, Eo… Zo','Precios o índices de precios de los componentes principales vigentes treinta días antes de la fecha de cierre de presentación de ofertas.'],
+  ['C1, D1, E1… Z1','Precios o índices de precios de los componentes principales a la fecha de pago del anticipo o de las planillas.'],
+  ['Xo, X1','Índice de componentes no principales correspondiente al tipo de obra o, a falta de este, índice de precios al consumidor, a las mismas fechas indicadas.']];
+
 const rubroUse=id=>db.presupuestos.filter(p=>p.items.some(i=>i.rubroId===id));
 const insUse=(col,id)=>{const s=Object.keys(SEC).find(k=>SEC[k]===col);return db.rubros.filter(r=>(r[s]||[]).some(l=>l.ref===id))};
 function nextCode(col,pre){let m=0;for(const x of db[col]){const c=String(x.cod||'');if(!c.startsWith(pre+'-'))continue;const k=parseInt(c.slice(pre.length+1),10);if(k>m)m=k}return pre+'-'+String(m+1).padStart(col==='rubros'?3:2,'0')}
 
 /* ---------- estado y eventos ---------- */
-const st={tab:'pres',presId:null,rubroId:null,from:null,insTipo:'materiales',qR:'',qI:'',qP:''};
+const st={fb:'',fbI:'',fbP:'',tab:'pres',presId:null,rubroId:null,from:null,insTipo:'materiales',qR:'',qI:'',qP:''};
 let H=new Map(),hc=0;
 const on=fn=>{const k=String(++hc);H.set(k,fn);return k};
 const main=document.getElementById('main'),modal=document.getElementById('modal');
@@ -310,7 +395,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.matches('input.cell,input.in')){e.target.blur()}
   if(e.key==='Escape'&&!modal.hidden)closeModal();
 });
-document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;st.tab=b.dataset.tab;st.presId=null;st.rubroId=null;st.from=null;render();window.scrollTo(0,0)});
+document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;st.tab=b.dataset.tab;st.presId=null;st.sub=null;st.rubroId=null;st.from=null;render();window.scrollTo(0,0)});
 
 let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
 function change(fn){return v=>{fn(v);save();render()}}
@@ -326,19 +411,24 @@ function ask(msg,okLabel,fn,danger=true){
   <div class="sheet-f"><button class="btn" data-c="${on(closeModal)}">Cancelar</button><button class="btn ${danger?'danger':'primary'}" data-c="${on(()=>{closeModal();fn()})}">${esc(okLabel)}</button></div></div>`);
 }
 function picker({title,items,onPick,onCreate,createLabel}){
-  let q='';
+  let q='',fb=st.fbP||'';
   const draw=()=>{
     const ql=q.toLowerCase();
-    const f=items().filter(x=>!ql||(x.cod+' '+x.desc).toLowerCase().includes(ql)).slice(0,300);
+    const f=items().filter(x=>baseOk(x,fb)&&(!ql||(x.cod+' '+x.desc).toLowerCase().includes(ql))).slice(0,300);
     return `<div class="sheet" role="dialog" aria-modal="true">
       <div class="sheet-h"><h2 style="flex:1">${esc(title)}</h2><button class="icon-btn" aria-label="Cerrar" data-c="${on(closeModal)}">✕</button></div>
-      <div style="padding:12px 16px;border-bottom:1px solid var(--line)"><div class="search">${ICON_SEARCH}<input id="pk-q" class="in" placeholder="Buscar por código o descripción" value="${esc(q)}" data-i="${on(v=>{q=v;const pos=v.length;drawModal();const el=document.getElementById('pk-q');el.focus();el.setSelectionRange(pos,pos)})}" autocomplete="off"></div></div>
+      <div class="bar" style="padding:12px 16px;border-bottom:1px solid var(--line)">${baseSelect('fb-p',fb,v=>{fb=st.fbP=v;drawModal()})}<div class="search">${ICON_SEARCH}<input id="pk-q" class="in" placeholder="Buscar por código o descripción" value="${esc(q)}" data-i="${on(v=>{q=v;const pos=v.length;drawModal();const el=document.getElementById('pk-q');el.focus();el.setSelectionRange(pos,pos)})}" autocomplete="off"></div></div>
       <div class="sheet-b"><div class="list">
         ${onCreate&&q.trim()?`<button class="row" data-c="${on(()=>{closeModal();onCreate(q.trim())})}"><span class="t1" style="color:var(--accent)">+ ${esc(createLabel)} «${esc(q.trim())}»</span><span></span></button>`:''}
-        ${f.map(x=>`<button class="row" data-c="${on(()=>{closeModal();onPick(x)})}"><span><span class="t1">${esc(x.desc)}</span><br><span class="t2"><span class="code">${esc(x.cod)}</span> · ${esc(x.unidad)}</span></span><span class="amt">${x.right??''}</span></button>`).join('')||`<div class="empty">Sin resultados${onCreate?'. Escribe un nombre para crearlo.':''}</div>`}
+        ${f.map(x=>`<button class="row" data-c="${on(()=>{closeModal();onPick(x)})}"><span><span class="t1">${esc(x.desc)}</span><br><span class="t2"><span class="pill">${esc(baseShort(x.base))}</span> <span class="code">${esc(x.cod)}</span> · ${esc(x.unidad)}</span></span><span class="amt">${x.right??''}</span></button>`).join('')||`<div class="empty">Sin resultados${onCreate?'. Escribe un nombre para crearlo.':''}</div>`}
       </div></div></div>`;
   };
   openModal(draw);
+}
+const baseOk=(x,fb)=>!fb||(fb==='_mine'?!x.base:x.base===fb);
+function baseSelect(id,cur,fn){
+  const ids=Object.keys(db.bases);
+  return `<select id="${id}" class="in" style="flex:0 1 230px" aria-label="Base de datos" data-v="${on(fn)}"><option value="">Todas las bases</option><option value="_mine"${cur==='_mine'?' selected':''}>Mis rubros e insumos</option>${BASES.filter(b=>ids.includes(b.id)).map(b=>`<option value="${b.id}"${cur===b.id?' selected':''}>${esc(b.nombre)}</option>`).join('')}</select>`;
 }
 const ICON_SEARCH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
 
@@ -347,7 +437,7 @@ function render(){
   H=new Map();
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===st.tab?'page':'false'));
   let h='';
-  if(st.tab==='pres')h=st.presId?viewPres():viewPresList();
+  if(st.tab==='pres')h=st.presId?(st.sub==='fp'?viewFP():viewPres()):viewPresList();
   else if(st.tab==='rubros')h=st.rubroId?viewRubro():viewRubroList();
   else if(st.tab==='insumos')h=viewInsumos();
   else h=viewAjustes();
@@ -400,6 +490,7 @@ function viewPres(){
     <div class="actions">
       <button class="btn" data-c="${on(()=>printPres(p))}">Imprimir / PDF</button>
       <button class="btn" data-c="${on(()=>printAPUs(p))}">APU en PDF</button>
+      <button class="btn" data-c="${on(()=>{st.sub='fp';render();scrollTo(0,0)})}">Fórmula polinómica</button>
       <button class="btn" data-c="${on(()=>exportCSV(p))}">Excel (CSV)</button>
       <button class="btn" data-c="${on(()=>{const cp=JSON.parse(JSON.stringify(p));cp.id=uid();cp.ejemplo=false;cp.nombre=p.nombre+' (copia)';cp.fecha=today();cp.items.forEach(i=>i.id=uid());db.presupuestos.push(cp);save();st.presId=cp.id;render();toast('Presupuesto duplicado')})}">Duplicar</button>
       <button class="btn danger" data-c="${on(()=>ask('¿Eliminar «'+p.nombre+'»?','Eliminar',()=>{db.presupuestos=db.presupuestos.filter(x=>x!==p);save();st.presId=null;render();toast('Presupuesto eliminado')}))}">Eliminar</button>
@@ -426,16 +517,50 @@ function viewPres(){
   <p class="note">Los precios unitarios se calculan con ${fm(c.ind)} % de indirectos y utilidad. Toca la descripción de un rubro para ver o editar su análisis de precio unitario.</p>`;
 }
 
+function viewFP(){
+  const p=byId('presupuestos',st.presId);if(!p){st.sub=null;return viewPresList()}
+  const f=calcFP(p);simCatalog();
+  const setSim=(x,v)=>{v=String(v||'').trim().toUpperCase();if(!v)return;p.sim=p.sim||{};p.sim[x.key]=v;if(x.mat)x.mat.sim=v;
+    if(!db.settings.simbolos.some(y=>y.s===v))db.settings.simbolos.push({s:v,d:''})};
+  const adjSel=(k,rows)=>{const cur=(p.fpAdj||{})[k]||'';if(!rows.some(x=>x.ajuste)&&!cur)return '';
+    return `<div class="form" style="border-top:1px solid var(--line)"><div class="field"><label for="adj-${k}">La diferencia de redondeo se aplica a</label><select id="adj-${k}" class="in" data-v="${on(change(v=>{p.fpAdj=p.fpAdj||{};p.fpAdj[k]=v||undefined}))}"><option value="">Primero de la lista (como PUNIS)</option>${rows.map(x=>`<option value="${esc(x.sim)}"${x.sim===cur?' selected':''}>${esc(x.sim)}</option>`).join('')}</select></div></div>`};
+  const ex=(p.sim&&Object.keys(p.sim).length)?'':'<p class="note" style="padding:0 16px">Los símbolos de los materiales se sugieren según su descripción. Revísalos y cámbialos donde haga falta.</p>';
+  return `<div><button class="back" data-c="${on(()=>{st.sub=null;render()})}">‹ ${esc(p.nombre||'Presupuesto')}</button></div>
+  <div class="bar"><div class="grow"><h1>Fórmula polinómica</h1><div class="muted">Costo directo total ${money(f.total)} · ${f.groups.length} componente${f.groups.length===1?'':'s'}</div></div>
+    <div class="actions"><button class="btn" data-c="${on(()=>printFP(p))}">Imprimir / PDF</button><button class="btn" data-c="${on(()=>{navigator.clipboard&&navigator.clipboard.writeText(f.expr).then(()=>toast('Fórmula copiada'),()=>toast('No se pudo copiar'))})}">Copiar fórmula</button></div></div>
+  <div class="panel"><div class="form">
+    <div class="field"><label for="fp-d">Desglose de equipo</label><select id="fp-d" class="in" data-v="${on(change(v=>{p.fpDesglose=v==='1'}))}"><option value="1"${fpDesglose(p)?' selected':''}>Sí: 52 % equipo, 26 % repuestos, 8 % combustible, 3 % varios, 11 % mecánico</option><option value="0"${fpDesglose(p)?'':' selected'}>No: equipo 100 %</option></select></div>
+    ${fpDesglose(p)?`<div class="field"><label for="fp-m">Costo hora del mecánico (S.R.H.)</label><input id="fp-m" class="in" inputmode="decimal" value="${fm(fpSrhMec(p))}" data-v="${on(change(v=>{p.srhMec=N(v)||null}))}"></div>`:''}
+  </div></div>
+  ${f.total?`<div class="panel"><div class="fp-expr" id="fp-expr">${esc(f.expr)}</div>
+    <div class="tbl"><table class="t"><thead><tr><th>Símbolo</th><th>Descripción</th><th class="num">Costo directo</th><th class="num">Coeficiente</th><th style="width:22%"></th></tr></thead><tbody>
+    ${f.groups.map(x=>{const it=db.settings.simbolos.find(y=>y.s===x.sim);return `<tr><td><b>${esc(x.sim)}</b></td>
+      <td class="desc"><input class="cell" aria-label="Descripción del símbolo ${esc(x.sim)}" value="${esc(it?it.d:'')}" placeholder="Escribe la descripción" data-v="${on(change(v=>{const o=db.settings.simbolos.find(y=>y.s===x.sim);if(o)o.d=v;else db.settings.simbolos.push({s:x.sim,d:v})}))}"></td>
+      <td class="num">${fm(x.cost)}</td><td class="num"><b>${x.coef.toFixed(3)}</b>${x.ajuste?`<br><span class="muted" style="font-size:.72rem">ajuste ${x.ajuste>0?'+':''}${x.ajuste.toFixed(3)}</span>`:''}</td>
+      <td><div class="bar-mini" style="width:${Math.max(1,x.coef*100)}%"></div></td></tr>`}).join('')}</tbody>
+    <tfoot><tr><td></td><td>Total</td><td class="num">${fm(f.total)}</td><td class="num">1.000</td><td></td></tr></tfoot></table></div>${adjSel('f',f.groups)}</div>
+  <div class="panel"><div class="panel-h"><h2>Asignación de símbolos</h2><span class="muted" style="font-size:.85rem">${f.comps.filter(x=>x.cost).length} componentes</span></div>${ex}
+    <div class="tbl"><table class="t"><thead><tr><th>Componente</th><th>Unidad</th><th class="num">Cantidad</th><th class="num">Costo directo</th><th class="num">%</th><th>Símbolo</th></tr></thead><tbody>
+    ${f.comps.filter(x=>x.cost).map(x=>`<tr${x.key[0]==='_'?' class="group"':''}><td class="desc">${esc(x.desc)}</td><td>${esc(x.unidad||'')}</td><td class="num">${x.cant!=null?fm(x.cant):''}</td><td class="num">${fm(x.cost)}</td><td class="num">${fm(x.cost/f.total*100)}</td>
+      <td><input class="cell sim" list="sims" aria-label="Símbolo" value="${esc(x.sim)}" data-v="${on(change(v=>setSim(x,v)))}"></td></tr>`).join('')}</tbody></table></div></div>
+  <datalist id="sims">${db.settings.simbolos.map(y=>`<option value="${esc(y.s)}">${esc(y.d)}</option>`).join('')}</datalist>
+  <div class="panel"><div class="panel-h"><h2>Cuadrilla tipo</h2><span class="muted" style="font-size:.85rem">Total ${fm(f.horas)} horas-hombre</span></div>
+    <div class="tbl"><table class="t"><thead><tr><th>Símbolo</th><th>Descripción</th><th>Categoría</th><th class="num">Costo directo</th><th class="num">S.R.H.</th><th class="num">Horas</th><th class="num">Coeficiente</th></tr></thead><tbody>
+    ${f.cuad.map(x=>`<tr><td><b>${esc(x.sim)}</b></td><td class="desc">${esc(x.desc)}</td><td>${esc(x.cat)}</td><td class="num">${fm(x.cost)}</td><td class="num">${fm(x.srh)}</td><td class="num">${fm(x.horas)}</td><td class="num"><b>${x.coef.toFixed(3)}</b></td></tr>`).join('')}</tbody>
+    <tfoot><tr><td></td><td colspan="2">Total</td><td class="num">${fm(f.cuadCost)}</td><td></td><td class="num">${fm(f.horas)}</td><td class="num">1.000</td></tr></tfoot></table></div>${adjSel('c',f.cuad)}</div>
+  <p class="note">Coeficientes con 3 decimales; si la suma no da 1,000, la diferencia se aplica al primer componente de la lista, como hace PUNIS. El equipo incluye el transporte de materiales. El símbolo de cada trabajador sale de su categoría salarial (EO D2 → Z6, OP C1 → Z15…). S.R.H. = salario real por hora.</p>`
+  :`<div class="panel"><div class="empty">Agrega rubros con cantidades al presupuesto para calcular la fórmula polinómica.</div></div>`}`;
+}
 function newRubroObj(desc){return {id:uid(),cod:nextCode('rubros','R'),desc:desc||'Nuevo rubro',unidad:'u',rend:1,eq:[],mo:[],mat:[],tr:[],esp:''}}
 function viewRubroList(){
   const q=st.qR.toLowerCase();
-  const all=db.rubros.filter(r=>!q||(r.cod+' '+r.desc+' '+(r.spec||'')).toLowerCase().includes(q)).slice().sort((a,b)=>String(a.desc).localeCompare(String(b.desc),'es',{numeric:true}));
+  const all=db.rubros.filter(r=>baseOk(r,st.fb)&&(!q||(r.cod+' '+r.desc+' '+(r.spec||'')).toLowerCase().includes(q))).slice().sort((a,b)=>String(a.desc).localeCompare(String(b.desc),'es',{numeric:true}));
   const MAX=150,list=all.slice(0,MAX);
-  return `<div class="bar"><div class="grow"><h1>Rubros</h1><div class="muted">${db.rubros.length} análisis de precios unitarios · ${fm(N(db.settings.indirectos))} % indirectos${loadingBase?' · cargando base GPM…':''}</div></div>
+  return `<div class="bar"><div class="grow"><h1>Rubros</h1><div class="muted">${db.rubros.length} análisis de precios unitarios · ${fm(N(db.settings.indirectos))} % indirectos${loadingB.size?' · cargando base…':''}</div></div>
     <button class="btn primary" data-c="${on(()=>{const r=newRubroObj();db.rubros.push(r);save();st.rubroId=r.id;render();scrollTo(0,0)})}">+ Nuevo rubro</button></div>
-    <div class="search">${ICON_SEARCH}<input class="in" id="q-r" placeholder="Buscar rubro por código o descripción" value="${esc(st.qR)}" data-v="${on(v=>{st.qR=v;render()})}" data-i="${on(v=>{st.qR=v;const pos=v.length;render();const el=document.getElementById('q-r');el.focus();el.setSelectionRange(pos,pos)})}"></div>
+    <div class="bar">${baseSelect('fb-r',st.fb,v=>{st.fb=v;render()})}<div class="search">${ICON_SEARCH}<input class="in" id="q-r" placeholder="Buscar rubro por código o descripción" value="${esc(st.qR)}" data-v="${on(v=>{st.qR=v;render()})}" data-i="${on(v=>{st.qR=v;const pos=v.length;render();const el=document.getElementById('q-r');el.focus();el.setSelectionRange(pos,pos)})}"></div></div>
     <div class="panel"><div class="list">
-    ${list.map(r=>{const c=calcRubro(r);return `<button class="row" data-c="${on(()=>{st.rubroId=r.id;render();scrollTo(0,0)})}"><span><span class="t1">${esc(r.desc)}</span><br><span class="t2"><span class="code">${esc(r.cod)}</span>${r.spec?' · Esp. '+esc(r.spec):''} · ${esc(r.unidad)} · CD ${money(c.cd)}</span></span><span class="amt">${money(c.pu)} <span class="muted" style="font-weight:500">/${esc(r.unidad)}</span></span></button>`}).join('')||`<div class="empty">${db.rubros.length?'No hay rubros que coincidan.':'Aún no hay rubros. La base GPM se carga automáticamente con conexión a internet.'}</div>`}
+    ${list.map(r=>{const c=calcRubro(r);return `<button class="row" data-c="${on(()=>{st.rubroId=r.id;render();scrollTo(0,0)})}"><span><span class="t1">${esc(r.desc)}</span><br><span class="t2"><span class="pill">${esc(baseShort(r.base))}</span> <span class="code">${esc(r.cod)}</span>${r.spec?' · Esp. '+esc(r.spec):''} · ${esc(r.unidad)} · CD ${money(c.cd)}</span></span><span class="amt">${money(c.pu)} <span class="muted" style="font-weight:500">/${esc(r.unidad)}</span></span></button>`}).join('')||`<div class="empty">${db.rubros.length?'No hay rubros que coincidan.':'Aún no hay rubros. La base GPM se carga automáticamente con conexión a internet.'}</div>`}
     ${all.length>MAX?`<div class="empty">Se muestran ${MAX} de ${all.length}. Escribe en el buscador para encontrar el resto.</div>`:''}
     </div></div>`;
 }
@@ -504,10 +629,10 @@ function addLine(r,s){
 
 function viewInsumos(){
   const col=st.insTipo,T=TIPO[col];const q=st.qI.toLowerCase();
-  const all=db[col].filter(x=>!q||(x.cod+' '+x.desc).toLowerCase().includes(q));const list=all.slice(0,200);
+  const all=db[col].filter(x=>baseOk(x,st.fbI)&&(!q||(x.cod+' '+x.desc).toLowerCase().includes(q)));const list=all.slice(0,200);
   const rows=list.map(x=>{const n=insUse(col,x.id).length;return `<tr>
     <td style="width:110px"><input class="cell" aria-label="Código" value="${esc(x.cod)}" data-v="${on(change(v=>{x.cod=v}))}"></td>
-    <td class="desc"><input class="cell" aria-label="Descripción" value="${esc(x.desc)}" data-v="${on(change(v=>{x.desc=v}))}"></td>
+    <td class="desc"><input class="cell" aria-label="Descripción" value="${esc(x.desc)}" data-v="${on(change(v=>{x.desc=v}))}">${x.base?`<span class="pill" style="margin-left:8px">${esc(baseShort(x.base))}</span>`:''}</td>
     ${col==='manoObra'?`<td style="width:90px"><input class="cell" aria-label="Categoría" value="${esc(x.cat||'')}" data-v="${on(change(v=>{x.cat=v}))}"></td>`:''}
     <td style="width:110px">${T.fixedUnit?'<span class="muted">hora</span>':`<input class="cell" list="units2" aria-label="Unidad" value="${esc(x.unidad)}" data-v="${on(change(v=>{x.unidad=v}))}">`}</td>
     <td style="width:130px"><input class="cell n" inputmode="decimal" aria-label="${esc(T.precio)}" value="${fm(N(x.precio),N(x.precio)%0.01?4:2)}" data-v="${on(change(v=>{x.precio=N(v)}))}"></td>
@@ -517,7 +642,7 @@ function viewInsumos(){
   return `<div class="bar"><div class="grow"><h1>Insumos</h1><div class="muted">Precios base. Al cambiarlos se recalculan rubros y presupuestos.</div></div>
     <button class="btn primary" data-c="${on(()=>{db[col].push({id:uid(),cod:nextCode(col,T.pre),desc:'Nuevo '+T.sing,unidad:T.fixedUnit||'u',precio:0});st.qI='';save();render();const ins=main.querySelectorAll('td.desc input');if(ins.length){ins[ins.length-1].focus();ins[ins.length-1].select()}})}">+ Nuevo ${esc(T.sing)}</button></div>
   <div class="seg" role="group" aria-label="Tipo de insumo">${Object.keys(TIPO).map(k=>`<button aria-pressed="${k===col}" data-c="${on(()=>{st.insTipo=k;render()})}">${TIPO[k].label} <span class="muted">${db[k].length}</span></button>`).join('')}</div>
-  <div class="search">${ICON_SEARCH}<input class="in" id="q-i" placeholder="Buscar en ${esc(T.label.toLowerCase())}" value="${esc(st.qI)}" data-i="${on(v=>{st.qI=v;const pos=v.length;render();const el=document.getElementById('q-i');el.focus();el.setSelectionRange(pos,pos)})}"></div>
+ <div class="bar">${baseSelect('fb-i',st.fbI,v=>{st.fbI=v;render()})}<div class="search">${ICON_SEARCH}<input class="in" id="q-i" placeholder="Buscar en ${esc(T.label.toLowerCase())}" value="${esc(st.qI)}" data-i="${on(v=>{st.qI=v;const pos=v.length;render();const el=document.getElementById('q-i');el.focus();el.setSelectionRange(pos,pos)})}"></div></div>
   <datalist id="units2">${['u','m','m2','m3','kg','lb','qq','saco','galón','litro','m3-km','km','viaje','global','rollo','plancha','par'].map(u=>`<option value="${u}">`).join('')}</datalist>
   <div class="panel"><div class="tbl"><table class="t"><thead><tr><th>Código</th><th>Descripción</th>${col==='manoObra'?'<th>Categoría</th>':''}<th>Unidad</th><th class="num">${esc(T.precio)}</th>${col==='materiales'?'<th class="num">Transp. $/u</th>':''}<th class="num">Uso</th><th></th></tr></thead>
   <tbody>${rows||`<tr><td colspan="8" class="empty">Sin ${esc(T.label.toLowerCase())}.</td></tr>`}</tbody></table></div>${all.length>list.length?`<div class="empty">Se muestran ${list.length} de ${all.length}. Usa el buscador para ver el resto.</div>`:''}</div>
@@ -540,14 +665,14 @@ function viewAjustes(){
     <div class="field"><label for="s-h">Herramienta menor % de M.O.</label><input id="s-h" class="in" inputmode="decimal" value="${fm(N(S.herramienta))}" data-v="${setS('herramienta',1)}"></div>
     <div class="field"><label for="s-v">IVA %</label><input id="s-v" class="in" inputmode="decimal" value="${fm(N(S.iva))}" data-v="${setS('iva',1)}"></div>
   </div></div>
-  <div class="panel"><div class="panel-h"><h2>Base de datos de precios</h2></div>
-    <div class="form" style="grid-template-columns:1fr">
-      ${db.bases.gpm2019?`<p style="margin:0"><b>GPM Manabí · junio 2019</b> <span class="pill ex">Cargada</span><br><span class="note">${db.rubros.filter(r=>r.base==='gpm2019').length} rubros, ${db.materiales.filter(x=>x.base==='gpm2019').length} materiales, ${db.equipos.filter(x=>x.base==='gpm2019').length} equipos y ${db.manoObra.filter(x=>x.base==='gpm2019').length} categorías de mano de obra, importados del PUNIS. Cargada el ${esc(db.bases.gpm2019)}.</span></p>`
-        :`<p style="margin:0">${loadingBase?'Cargando la base GPM Manabí 2019…':'La base GPM Manabí 2019 no se ha cargado todavía. Necesitas conexión a internet la primera vez.'}</p>`}
-      <div class="actions">
-        <button class="btn" data-c="${on(()=>ask(db.bases.gpm2019?'¿Restaurar la base GPM 2019? Los rubros e insumos de la base vuelven a sus valores originales. Lo que creaste tú no se toca.':'¿Cargar la base GPM 2019?','Cargar base',()=>loadBase(true),false))}">${db.bases.gpm2019?'Restaurar valores originales de la base':'Cargar base GPM 2019'}</button>
-      </div>
-    </div></div>
+  <div class="panel" id="bases"><div class="panel-h"><h2>Bases de datos de precios</h2><span class="muted" style="font-size:.85rem">${Object.keys(db.bases).length} de ${BASES.length} cargadas</span></div>
+    ${BASE_CATS.map(([c,label,d])=>`<div style="padding:14px 16px 4px"><h3>${esc(label)}</h3><div class="note" style="padding:0">${esc(d)}</div></div>
+      ${BASES.filter(b=>b.cat===c).map(b=>{const on_=!!db.bases[b.id],ld=loadingB.has(b.id);return `<div class="brow"><div style="min-width:0"><b>${esc(b.nombre)}</b> ${on_?'<span class="pill ex">Cargada</span>':''}<br>
+        <span class="note" style="padding:0">${[b.entidad,b.fecha].filter(Boolean).map(esc).join(' · ')}${b.entidad||b.fecha?' · ':''}${b.rubros} rubros · ${b.insumos} insumos · ${b.kb>1024?fm(b.kb/1024,1)+' MB':b.kb+' KB'}${b.nota?'<br>'+esc(b.nota):''}</span></div>
+        <div class="actions">${ld?'<span class="muted">Cargando…</span>':on_?`<button class="btn small" data-c="${on(()=>ask('¿Restaurar «'+b.nombre+'» a sus valores originales? Tus rubros e insumos propios no se tocan.','Restaurar',()=>loadBase(b.id,true),false))}">Restaurar</button><button class="btn small danger" data-c="${on(()=>ask('¿Quitar «'+b.nombre+'»? Se conservan los rubros que estén en tus presupuestos.','Quitar',()=>removeBase(b.id)))}">Quitar</button>`
+          :`<button class="btn small primary" data-c="${on(()=>loadBase(b.id))}">Cargar</button>`}</div></div>`}).join('')}`).join('')}
+    <p class="note" style="padding:10px 16px 14px">Bases convertidas desde PUNIS V10. Cada una se descarga solo cuando la cargas y queda disponible sin conexión. En Rubros e Insumos puedes filtrar por base.</p>
+  </div>
   <div class="panel"><div class="panel-h"><h2>Respaldo</h2></div>
     <div class="form" style="grid-template-columns:1fr">
       <p class="note" style="margin:0">Los datos se guardan solo en este dispositivo. Exporta un respaldo con frecuencia y úsalo para pasar tus datos del iPad al iPhone.</p>
@@ -600,6 +725,21 @@ function ciHTML(ci){
   if(!ci)return '';const it=CI_ITEMS.filter(([k])=>N(ci[k]));
   return `<table class="p" style="width:60%;margin-top:12px"><thead><tr><th>Desglose de costos indirectos</th><th class="num">%</th></tr></thead><tbody>${it.map(([k,l])=>`<tr><td>${esc(l)}</td><td class="num">${fm(N(ci[k]))}</td></tr>`).join('')}<tr class="sub"><td>Total</td><td class="num">${fm(ciSum(ci))}</td></tr></tbody></table>`;
 }
+function printFP(p){
+  const f=calcFP(p);if(!f.total){toast('El presupuesto no tiene rubros con cantidades.');return}
+  doPrint(`<div class="pg">${headHTML('Fórmula polinómica de reajuste de precios',p)}
+  <table class="p"><thead><tr><th>Símbolo</th><th>Descripción</th><th class="num">Costo directo</th><th class="num">Coeficiente</th></tr></thead><tbody>
+  ${f.groups.map(x=>`<tr><td>${esc(x.sim)}</td><td>${esc(simDesc(x.sim))}</td><td class="num">${fm(x.cost)}</td><td class="num">${x.coef.toFixed(3)}</td></tr>`).join('')}
+  <tr class="sub"><td></td><td>Total</td><td class="num">${fm(f.total)}</td><td class="num">1.000</td></tr></tbody></table>
+  <p style="font:700 10.5pt/1.5 monospace;margin:12px 0">${esc(f.expr)}</p>
+  <table class="p"><tbody>${FP_DEF.map(([k,v])=>`<tr><td style="width:18%"><b>${esc(k)}</b></td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
+  ${signHTML()}</div>
+  <div class="pg">${headHTML('Cuadrilla tipo',p)}
+  <table class="p"><thead><tr><th>Símbolo</th><th>Descripción</th><th>Categoría</th><th class="num">Costo directo</th><th class="num">S.R.H.</th><th class="num">Horas</th><th class="num">Coeficiente</th></tr></thead><tbody>
+  ${f.cuad.map(x=>`<tr><td>${esc(x.sim)}</td><td>${esc(x.desc)}</td><td>${esc(x.cat)}</td><td class="num">${fm(x.cost)}</td><td class="num">${fm(x.srh)}</td><td class="num">${fm(x.horas)}</td><td class="num">${x.coef.toFixed(3)}</td></tr>`).join('')}
+  <tr class="sub"><td></td><td colspan="2">Total</td><td class="num">${fm(f.cuadCost)}</td><td></td><td class="num">${fm(f.horas)}</td><td class="num">1.000</td></tr></tbody></table>
+  ${signHTML()}</div>`);
+}
 function printPres(p){
   const c=calcPres(p);
   const rows=c.rows.map(r=>r.isG?`<tr class="g"><td></td><td colspan="5">${esc(r.i.grupo)}</td><td class="num">${fm(r.tot)}</td></tr>`
@@ -646,19 +786,27 @@ function enLetras(v){
 }
 
 /* ---------- base de datos GPM (PUNIS) ---------- */
-let loadingBase=false;
-async function loadBase(force){
-  if(loadingBase)return;loadingBase=true;render();
+const loadingB=new Set();
+async function loadBase(id,force){
+  const meta=BASES.find(b=>b.id===id);if(!meta||loadingB.has(id))return;
+  loadingB.add(id);render();
   try{
-    const res=await fetch('bases/gpm-2019.json',{cache:'no-cache'});if(!res.ok)throw new Error(res.status);
-    const B=await res.json();importBase(B,force);
-    toast(force?'Base GPM 2019 restaurada':'Base GPM 2019 cargada: '+B.rubros.length+' rubros');
-  }catch(e){toast('No se pudo cargar la base GPM. Revisa la conexión e inténtalo en Ajustes.')}
-  loadingBase=false;render();
+    const res=await fetch('bases/'+meta.file,{cache:'no-cache'});if(!res.ok)throw new Error(res.status);
+    const B=await res.json();B.id=id;importBase(B,force);
+    toast((force?'Restaurada: ':'Cargada: ')+meta.nombre+' · '+B.rubros.length+' rubros');
+  }catch(e){toast('No se pudo cargar «'+meta.nombre+'». Revisa la conexión.')}
+  loadingB.delete(id);render();
+}
+function removeBase(id){
+  const used=new Set();db.presupuestos.forEach(p=>p.items.forEach(i=>i.rubroId&&used.add(i.rubroId)));
+  db.rubros=db.rubros.filter(r=>r.base!==id||used.has(r.id));
+  const refs=new Set();db.rubros.forEach(r=>['eq','mo','mat','tr'].forEach(k=>(r[k]||[]).forEach(l=>refs.add(l.ref))));
+  for(const col of ['materiales','equipos','manoObra'])db[col]=db[col].filter(x=>x.base!==id||refs.has(x.id));
+  delete db.bases[id];if(st.fb===id)st.fb='';if(st.fbI===id)st.fbI='';save();render();toast('Base quitada');
 }
 function importBase(B,force){
   const first=!db.bases[B.id];
-  if(first){
+  if(first&&B.id==='gpm2019'){
     /* quitar los datos de ejemplo de la primera versión que nadie esté usando */
     const sample=new Set(OLD_SAMPLE);
     db.presupuestos=db.presupuestos.filter(p=>!p.ejemplo);
@@ -671,8 +819,8 @@ function importBase(B,force){
     for(const x of B[col]||[]){const o={...JSON.parse(JSON.stringify(x)),base:B.id};
       if(ix.has(x.id)){if(force)db[col][ix.get(x.id)]=o}else db[col].push(o)}
   }
-  if(first&&!db.settings.ci&&B.ci){db.settings.ci={...B.ci};db.settings.indirectos=ciSum(B.ci)}
-  if(first&&!db.presupuestos.length){
+  if(first&&B.id==='gpm2019'&&!db.settings.ci&&B.ci){db.settings.ci={...B.ci};db.settings.indirectos=ciSum(B.ci)}
+  if(first&&B.id==='gpm2019'&&!db.presupuestos.length){
     const it=(n,c)=>({id:uid(),rubroId:'g-r-'+n,cant:c}),g=t=>({id:uid(),grupo:t});
     db.presupuestos.push({id:uid(),ejemplo:true,nombre:'Mejoramiento vial 1 km (ejemplo)',cliente:'Cliente de ejemplo',ubicacion:'Portoviejo, Manabí',fecha:today(),indirectos:null,iva:null,
       items:[g('Obras preliminares'),it(366,7000),it(115,0.7),g('Movimiento de tierras'),it(157,650),g('Estructura del pavimento'),it(413,1400),g('Obras de arte y señalización'),it(4,1250),it(391,6)]});
@@ -681,8 +829,13 @@ function importBase(B,force){
 }
 
 /* ---------- arranque ---------- */
-render();
-if(!db.bases.gpm2019)loadBase(false);
+async function boot(){
+  db=await load();if(!db.bases)db.bases={};
+  render();
+  if(!db.bases.gpm2019)loadBase('gpm2019');
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+}
+boot();
 if('serviceWorker' in navigator&&!inFrame&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 })();
 </script>
