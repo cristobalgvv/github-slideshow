@@ -180,28 +180,42 @@ table.t tfoot td{font-weight:650;background:var(--sunken)}
 #print{display:none}
 
 @media print{
-  @page{size:A4;margin:14mm 12mm}
   body{background:#fff;color:#000;font-size:10pt}
   .app,.modal,.toast{display:none!important}
   #print{display:block}
   .pg{page-break-after:always}
   .pg:last-child{page-break-after:auto}
+  #print{font-size:9pt;line-height:1.3}
+  .oh{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .oh img{max-height:52px;max-width:120px}
+  .oh-t{flex:1;text-align:center;font-weight:700;font-size:11pt;text-transform:uppercase}
+  .oh-t small{display:block;font-weight:600;font-size:9pt}
+  .ohm{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:8.5pt;margin:4px 0 8px}
+  .ohm b{font-weight:700;text-transform:uppercase}
+  .otit{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:3px 0;margin:4px 0 8px}
+  .otit h1{font-size:10.5pt;margin:0;text-transform:uppercase;flex:1;text-align:center}
+  .otit span{font-size:8.5pt;white-space:nowrap}
   .ph{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}
-  .ph h1{font-size:14pt}
-  .ph small{display:block;color:#333}
-  .pm{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:2px 10px;margin-bottom:10px;font-size:9pt}
-  .pm b{font-weight:700}
-  table.p{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:8.5pt}
-  table.p th,table.p td{border:1px solid #777;padding:3px 5px}
-  table.p th{background:#e9e9e9;text-align:left}
-  table.p td.num,table.p th.num{text-align:right;font-variant-numeric:tabular-nums}
-  table.p tr.g td{background:#f1f1f1;font-weight:700}
+  .pm{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:2px 10px;margin-bottom:8px;font-size:8.5pt}
+  .pm b{font-weight:700;text-transform:uppercase}
+  table.p{width:100%;border-collapse:collapse;margin-bottom:6px;font-size:8pt}
+  table.p th,table.p td{border:1px solid #666;padding:2px 4px;vertical-align:top}
+  #print.sinlineas table.p th,#print.sinlineas table.p td{border-left:0;border-right:0;border-color:#aaa}
+  table.p th{background:#e6e6e6;text-align:left;text-transform:uppercase;font-size:7.5pt}
+  table.p td.num,table.p th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  table.p tr.g td{background:#f1f1f1;font-weight:700;text-transform:uppercase}
   table.p .sub td{font-weight:700}
-  .ptot{margin-left:auto;width:50%;border-collapse:collapse;font-size:9.5pt}
-  .ptot td{padding:3px 6px;border:1px solid #777}
-  .sign{display:flex;justify-content:space-around;margin-top:46px;font-size:9pt;text-align:center}
-  .sign div{border-top:1px solid #000;padding-top:4px;min-width:200px}
-  .pnote{font-size:8pt;color:#333;margin-top:6px}
+  table.p caption{caption-side:top;text-align:left;font-weight:700;padding:3px 0;text-transform:uppercase}
+  .ptot{margin-left:auto;width:55%;border-collapse:collapse;font-size:8.5pt}
+  .ptot td{padding:2px 6px;border:1px solid #666}
+  .ptot td:first-child{text-transform:uppercase}
+  .son{margin:6px 0;font-weight:700;text-transform:uppercase;font-size:8.5pt}
+  .ofecha{margin-top:16px;text-transform:uppercase;font-size:8.5pt}
+  .sign{display:flex;justify-content:space-around;gap:24px;margin-top:48px;font-size:8.5pt;text-align:center;page-break-inside:avoid}
+  .sign div{border-top:1px solid #000;padding-top:3px;min-width:190px;max-width:45%}
+  .sign b{display:block;text-transform:uppercase}
+  .pnote{font-size:7.5pt;color:#222;margin-top:6px}
+}  .pnote{font-size:8pt;color:#333;margin-top:6px}
 }
 </style>
 </head>
@@ -536,6 +550,13 @@ function viewPres(){
         :`<input id="p-i" class="in" inputmode="decimal" placeholder="${fm(N(db.settings.indirectos))}" value="${p.indirectos==null?'':fm(p.indirectos)}" data-v="${on(change(v=>{p.indirectos=v.trim()===''?null:N(v);delete p.ci}))}">`}<button class="btn" data-c="${openCI}">Desglose</button></div></div>
       <div class="field"><label for="p-v">IVA %</label><input id="p-v" class="in" inputmode="decimal" placeholder="${fm(N(db.settings.iva))}" value="${p.iva==null?'':fm(p.iva)}" data-v="${setN('iva')}"></div>
     </div>
+    <details style="border-top:1px solid var(--line)"><summary class="panel-h" style="cursor:pointer;border-bottom:0"><h2 style="font-size:.95rem">Datos para impresión y firmas</h2><span class="muted" style="font-size:.82rem">${esc(impM(p).oferente)}</span></summary>
+      <div class="form">${(()=>{const I=impS(),o=p.imp||{},sp=k=>on(change(v=>{p.imp=p.imp||{};if(v.trim())p.imp[k]=v;else delete p.imp[k]}));
+        const f=(k,l,ph)=>`<div class="field"><label for="pi-${k}">${l}</label><input id="pi-${k}" class="in" value="${esc(o[k]||'')}" placeholder="${esc(ph||'')}" data-v="${sp(k)}"></div>`;
+        return f('institucion','Institución (encabezado)',p.cliente||db.settings.empresa)+f('oferente','Oferente','PRESUPUESTO REFERENCIAL')+f('departamento','Departamento',I.departamento)
+          +f('elaborado','Elaborado por',I.elaborado||db.settings.responsable)+f('elaboradoCargo','Cargo',I.elaboradoCargo)+f('vb','Visto bueno',I.vb)+f('vbCargo','Cargo del visto bueno',I.vbCargo)
+          +f('ciudad','Ciudad',db.settings.ciudad)+f('plazo','Plazo total',p.crono?cronoPlazo(p.crono):'Ej. 30 días calendario')+`<div class="field wide"><label for="pi-nota">Nota al pie</label><input id="pi-nota" class="in" value="${esc(o.nota||'')}" placeholder="Opcional" data-v="${sp('nota')}"></div>`})()}</div>
+      <p class="note" style="padding:0 16px 14px">Vacío = valor general de Ajustes → Impresión.</p></details>
     <div class="kpis"><div class="kpi"><span>Subtotal</span><b>${money(c.sub)}</b></div><div class="kpi"><span>IVA ${fm(c.ivaP)} %</span><b>${money(c.iva)}</b></div><div class="kpi main"><span>Total</span><b>${money(c.total)}</b></div></div>
   </div>
   <div class="panel">
@@ -885,6 +906,8 @@ function viewHerr(){
     <p class="note" style="padding:12px 16px 0">Comprime la carpeta del proyecto o de la base de PUNIS en un .zip (en el iPad: app Archivos → mantén presionada la carpeta → Comprimir) y elígelo aquí. Si el .zip trae varias carpetas, eliges cuáles importar. Los proyectos crean una base con sus rubros y un presupuesto con capítulos, cantidades, indirectos, cronograma y símbolos de la fórmula.</p>
     <div class="actions" style="padding:12px 16px 16px"><button class="btn primary" data-c="${on(()=>pickFile('.zip',importPunisZip))}">Elegir archivo .zip</button></div></div>`;
 }
+function loadLogo(file){const rd=new FileReader();rd.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,240/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  db.settings.imp=db.settings.imp||{};db.settings.imp.logo=c.toDataURL('image/png');save();render();toast('Logo guardado')};img.onerror=()=>toast('No se pudo leer la imagen.');img.src=rd.result};rd.readAsDataURL(file)}
 function pickFile(accept,fn){const i=document.createElement('input');i.type='file';i.accept=accept;i.onchange=()=>{const f=i.files[0];if(f)fn(f)};i.click()}
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('No se pudo cargar '+src));document.head.appendChild(s)})}
 const XLSX_SRC='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',JSZIP_SRC='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
@@ -1117,6 +1140,21 @@ function viewAjustes(){
   const S=db.settings;const setS=(k,num)=>on(change(v=>{S[k]=num?N(v):v}));
   const openCI=on(()=>ciModal('Costos indirectos generales',S.ci,ci=>{if(ci){S.ci=ci;S.indirectos=ciSum(ci)}else{delete S.ci}save();render();toast(ci?'Indirectos generales: '+fm(ciSum(ci))+' %':'Desglose quitado')}));
   return `<div class="bar"><div class="grow"><h1>Ajustes</h1><div class="muted">Datos que aparecen en los documentos impresos y valores por defecto.</div></div></div>
+  <div class="panel"><div class="panel-h"><h2>Impresión</h2><span class="muted" style="font-size:.85rem">Formato de PUNIS</span></div><div class="form">
+    ${(()=>{const I=impS(),si=(k,v)=>on(change(x=>{db.settings.imp=db.settings.imp||{};db.settings.imp[k]=v?v(x):x}));const yes=x=>x==='1';
+      return `<div class="field"><label for="i-dep">Departamento o dirección</label><input id="i-dep" class="in" value="${esc(I.departamento)}" placeholder="Ej. Dirección de Obras Públicas" data-v="${si('departamento')}"></div>
+      <div class="field"><label for="i-el">Elaborado por</label><input id="i-el" class="in" value="${esc(I.elaborado)}" placeholder="Ing. / Arq." data-v="${si('elaborado')}"></div>
+      <div class="field"><label for="i-elc">Cargo de quien elabora</label><input id="i-elc" class="in" value="${esc(I.elaboradoCargo)}" data-v="${si('elaboradoCargo')}"></div>
+      <div class="field"><label for="i-vb">Visto bueno (nombre)</label><input id="i-vb" class="in" value="${esc(I.vb)}" placeholder="Opcional" data-v="${si('vb')}"></div>
+      <div class="field"><label for="i-vbc">Cargo del visto bueno</label><input id="i-vbc" class="in" value="${esc(I.vbCargo)}" placeholder="Ej. Jefe de Diseños y Presupuestos" data-v="${si('vbCargo')}"></div>
+      <div class="field"><label for="i-cod">Código del rubro impreso</label><select id="i-cod" class="in" data-v="${si('codigo')}"><option value="cod"${I.codigo==='cod'?' selected':''}>Código del rubro</option><option value="spec"${I.codigo==='spec'?' selected':''}>Especificación técnica</option></select></div>
+      <div class="field"><label for="i-fc">Fecha</label><select id="i-fc" class="in" data-v="${si('fechaCompleta',yes)}"><option value="1"${I.fechaCompleta?' selected':''}>15 de mayo de 2018</option><option value="0"${I.fechaCompleta?'':' selected'}>15/05/2018</option></select></div>
+      <div class="field"><label for="i-iva">IVA en el presupuesto</label><select id="i-iva" class="in" data-v="${si('iva',yes)}"><option value="1"${I.iva?' selected':''}>Incluir IVA</option><option value="0"${I.iva?'':' selected'}>Sin IVA</option></select></div>
+      <div class="field"><label for="i-li">Líneas de división</label><select id="i-li" class="in" data-v="${si('lineas',yes)}"><option value="1"${I.lineas?' selected':''}>Sí</option><option value="0"${I.lineas?'':' selected'}>Solo horizontales</option></select></div>
+      <div class="field"><label for="i-fu">Tipo de letra</label><select id="i-fu" class="in" data-v="${si('fuente')}">${['Arial','Helvetica','Times New Roman','Courier New'].map(f=>`<option${f===I.fuente?' selected':''}>${f}</option>`).join('')}</select></div>
+      <div class="field"><label for="i-pa">Tamaño de papel</label><select id="i-pa" class="in" data-v="${si('papel')}">${['A4','Carta','Oficio'].map(f=>`<option${f===I.papel?' selected':''}>${f}</option>`).join('')}</select></div>
+      <div class="field"><label>Logo de la institución</label><div class="combo">${I.logo?`<img src="${I.logo}" alt="Logo" style="height:42px;border:1px solid var(--line);border-radius:6px">`:''}<button class="btn" data-c="${on(()=>pickFile('image/*',loadLogo))}">${I.logo?'Cambiar':'Elegir imagen'}</button>${I.logo?`<button class="btn danger" data-c="${on(()=>{db.settings.imp.logo='';save();render()})}">Quitar</button>`:''}</div></div>`})()}
+  </div></div>
   <div class="panel"><div class="panel-h"><h2>Empresa u oferente</h2></div><div class="form">
     <div class="field"><label for="s-e">Nombre / razón social</label><input id="s-e" class="in" value="${esc(S.empresa)}" data-v="${setS('empresa')}"></div>
     <div class="field"><label for="s-r">Responsable técnico</label><input id="s-r" class="in" value="${esc(S.responsable)}" placeholder="Ing. / Arq." data-v="${setS('responsable')}"></div>
@@ -1179,17 +1217,34 @@ function exportCSV(p){
 
 /* ---------- impresión ---------- */
 const P=document.getElementById('print');
-function doPrint(html){
-  P.innerHTML=html;
+function doPrint(html,opt){
+  const S=impS(),papel={A4:'A4',Carta:'letter',Oficio:'legal'}[S.papel]||'A4';
+  P.className=S.lineas?'':'sinlineas';P.style.fontFamily=`"${S.fuente}", Arial, Helvetica, sans-serif`;
+  P.innerHTML=`<style>@page{size:${papel} ${opt&&opt.landscape?'landscape':'portrait'};margin:12mm 10mm}</style>`+html;
   if(inFrame){toast('Para imprimir o guardar en PDF, abre la app instalada en tu iPad o iPhone.')}
   setTimeout(()=>{try{window.print()}catch(e){toast('Este navegador no permite imprimir.')}},60);
 }
-function headHTML(title,p){
-  const S=db.settings;
-  return `<div class="ph"><div><h1>${esc(title)}</h1><small>${esc(S.empresa||'')}</small></div><div style="text-align:right"><small>${esc(S.ciudad||'')}${S.ciudad?', ':''}${esc(p&&p.fecha||today())}</small></div></div>
-  ${p?`<div class="pm"><b>Proyecto:</b><span>${esc(p.nombre)}</span><b>Cliente:</b><span>${esc(p.cliente)}</span><b>Ubicación:</b><span>${esc(p.ubicacion)}</span><b>Oferente:</b><span>${esc(S.empresa)}</span></div>`:''}`;
+const IMP_DEF={departamento:'',elaborado:'',elaboradoCargo:'ELABORADO',vb:'',vbCargo:'',codigo:'cod',fechaCompleta:true,iva:true,lineas:true,fuente:'Arial',papel:'A4',logo:''};
+function impS(){return Object.assign({},IMP_DEF,db.settings.imp||{})}
+function impM(p){const S=impS(),o=(p&&p.imp)||{},g=k=>o[k]!=null&&o[k]!==''?o[k]:S[k];
+  return {...S,institucion:g('institucion')||(p&&p.cliente)||db.settings.empresa||'',oferente:g('oferente')||'PRESUPUESTO REFERENCIAL',departamento:g('departamento'),
+    elaborado:g('elaborado')||db.settings.responsable||'',elaboradoCargo:g('elaboradoCargo'),vb:g('vb'),vbCargo:g('vbCargo'),ciudad:g('ciudad')||db.settings.ciudad||'',
+    nota:o.nota||'',plazo:o.plazo||(p&&p.crono?cronoPlazo(p.crono):''),fecha:(p&&p.fecha)||today()}}
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function fechaTxt(iso,completa){const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return iso||'';return completa?`${+m[3]} de ${MESES[+m[2]-1]} de ${m[1]}`:`${m[3]}/${m[2]}/${m[1]}`}
+let PRP=null;
+function headHTML(title,p,hoja){
+  const M=impM(p);PRP=p||null;
+  return `<div class="oh">${M.logo?`<img src="${M.logo}" alt="">`:''}<div class="oh-t">${esc(M.institucion)}${M.departamento?`<small>${esc(M.departamento)}</small>`:''}</div>${M.logo?'<span style="width:120px"></span>':''}</div>
+  ${p?`<div class="ohm"><b>Proyecto:</b><span>${esc(p.nombre)}</span>${p.ubicacion?`<b>Ubicación:</b><span>${esc(p.ubicacion)}</span>`:''}<b>Oferente:</b><span>${esc(M.oferente)}</span>${M.elaborado?`<b>Elaborado:</b><span>${esc(M.elaborado)}</span>`:''}</div>`:''}
+  <div class="otit"><h1>${esc(title)}</h1>${hoja?`<span>${esc(hoja)}</span>`:''}</div>`;
 }
-const signHTML=()=>{const S=db.settings;return `<div class="sign"><div>${esc(S.responsable||'Responsable técnico')}<br>${esc(S.empresa||'')}</div></div>`};
+function signHTML(nota){
+  const p=PRP,M=impM(p);
+  return `<div class="ofecha">${esc(M.ciudad)}${M.ciudad?', ':''}${esc(fechaTxt(M.fecha,M.fechaCompleta))}</div>
+  <div class="sign"><div>${esc(M.elaborado||' ')}<b>${esc(M.elaboradoCargo||'Elaborado')}</b></div>${M.vb?`<div>${esc(M.vb)}<b>${esc(M.vbCargo||'Visto bueno')}</b></div>`:''}</div>
+  ${nota&&M.nota?`<div class="pnote"><b>NOTA:</b> ${esc(M.nota)}</div>`:''}`;
+}
 function ciHTML(ci){
   if(!ci)return '';const it=CI_ITEMS.filter(([k])=>N(ci[k]));
   return `<table class="p" style="width:60%;margin-top:12px"><thead><tr><th>Desglose de costos indirectos</th><th class="num">%</th></tr></thead><tbody>${it.map(([k,l])=>`<tr><td>${esc(l)}</td><td class="num">${fm(N(ci[k]))}</td></tr>`).join('')}<tr class="sub"><td>Total</td><td class="num">${fm(ciSum(ci))}</td></tr></tbody></table>`;
@@ -1219,16 +1274,24 @@ function printCrono(p){
   <table class="p"><thead><tr><th>Código</th><th>Descripción</th><th class="num">Cantidad</th><th class="num">P. unitario</th><th class="num">Total</th>${Array.from({length:n},(_,k)=>`<th class="num">${k+1}<br>${fm(N(c.dur),0)} ${esc(c.unidad)}</th>`).join('')}</tr></thead>
   <tbody>${rows}${f('Inversión del periodo',cr.per,v=>fm(v))}${f('Avance del periodo (%)',cr.av,v=>fm(v,3))}${f('Inversión acumulada',cr.acum,v=>fm(v))}${f('Avance acumulado (%)',cr.avAcum,v=>fm(v,3))}</tbody></table>
   <div class="pnote"><b>Plazo total:</b> ${esc(cronoPlazo(c))}</div>
-  <div style="margin-top:10px">${curveSVG(cr,true)}</div>${signHTML()}</div>`);
+  <div style="margin-top:10px;max-width:180mm">${curveSVG(cr,true)}</div>${signHTML()}</div>`,{landscape:n>6});
 }
+function sonTxt(v){const ent=Math.floor(r2(v)),cts=Math.round((r2(v)-ent)*100);return `${numLetras(ent).toUpperCase()} DÓLARES, ${String(cts).padStart(2,'0')}/100 CENTAVOS`}
+const codImp=r=>r?(impS().codigo==='spec'?(r.spec||''):r.cod):'';
 function printPres(p){
-  const c=calcPres(p);
-  const rows=c.rows.map(r=>r.isG?`<tr class="g"><td></td><td colspan="5">${esc(r.i.grupo)}</td><td class="num">${fm(r.tot)}</td></tr>`
-    :`<tr><td class="num">${r.n}</td><td>${esc(r.r?r.r.cod:'')}</td><td>${esc(r.r?r.r.desc:'')}</td><td>${esc(r.r?r.r.unidad:'')}</td><td class="num">${fq(N(r.i.cant))}</td><td class="num">${fm(r.pu)}</td><td class="num">${fm(r.tot)}</td></tr>`).join('');
-  doPrint(`<div class="pg">${headHTML('Presupuesto referencial',p)}
-  <table class="p"><thead><tr><th class="num">N°</th><th>Código</th><th>Descripción</th><th>Unidad</th><th class="num">Cantidad</th><th class="num">P. unitario</th><th class="num">Total</th></tr></thead><tbody>${rows}</tbody></table>
-  <table class="ptot"><tr><td>Subtotal</td><td class="num">${money(c.sub)}</td></tr><tr><td>IVA ${fm(c.ivaP)} %</td><td class="num">${money(c.iva)}</td></tr><tr><td><b>Total</b></td><td class="num"><b>${money(c.total)}</b></td></tr></table>
-  <div class="pnote">Son: ${esc(enLetras(c.total))}. Precios con ${fm(c.ind)} % de costos indirectos y utilidad.</div>${ciHTML(ciOf(p))}${signHTML()}</div>`);
+  const c=calcPres(p),M=impM(p);let gi=0,cur=null,body='';
+  const close=()=>{if(cur){body+=`<tr class="sub"><td colspan="6" style="text-align:right">SUBTOTAL ${gi}:</td><td class="num">${fm(cur.tot)}</td></tr>`;cur=null}};
+  for(const r of c.rows){
+    if(r.isG){close();gi++;cur=r;body+=`<tr class="g"><td colspan="7">${esc(r.i.grupo)}</td></tr>`;continue}
+    body+=`<tr><td class="num">${r.n}</td><td style="white-space:nowrap">${esc(codImp(r.r))}</td><td>${esc(r.r?r.r.desc:'')}</td><td>${esc(r.r?r.r.unidad:'')}</td><td class="num">${fm(N(r.i.cant))}</td><td class="num">${fm(r.pu)}</td><td class="num">${fm(r.tot)}</td></tr>`}
+  close();
+  const tot=M.iva?c.total:c.sub;
+  doPrint(`<div class="pg">${headHTML('Tabla de descripción de rubros, unidades, cantidades y precios',p)}
+  <table class="p"><thead><tr><th class="num">No.</th><th>Cod.</th><th>Rubro / Descripción</th><th>Unidad</th><th class="num">Cantidad</th><th class="num">Precio unitario</th><th class="num">Precio global</th></tr></thead><tbody>${body}</tbody></table>
+  <table class="ptot"><tr><td>Subtotal:</td><td class="num">${fm(c.sub)}</td></tr>${M.iva?`<tr><td>IVA ${fm(c.ivaP,c.ivaP%1?2:0)} %:</td><td class="num">${fm(c.iva)}</td></tr>`:''}<tr><td><b>Total:</b></td><td class="num"><b>${fm(tot)}</b></td></tr></table>
+  <div class="son">SON: ${esc(sonTxt(tot))}</div>
+  ${M.plazo?`<div class="son">PLAZO TOTAL: ${esc(M.plazo)}</div>`:''}
+  ${signHTML(true)}</div>`);
 }
 function printAPUs(p){
   const ids=[];for(const i of p.items)if(i.rubroId&&!ids.includes(i.rubroId))ids.push(i.rubroId);
@@ -1237,20 +1300,33 @@ function printAPUs(p){
   printRubros(rs,p);
 }
 function printRubros(rs,p){
-  doPrint(rs.map(r=>{const c=p?calcRubro(r,presInd(p),ciOf(p)):calcRubro(r);
+  const n=rs.length;
+  doPrint(rs.map((r,ix)=>{const c=p?calcRubro(r,presInd(p),ciOf(p)):calcRubro(r);
     const tb=(s,t,head)=>{const hasR=s==='eq'||s==='mo';const tot=s==='eq'?c.eqT:s==='mo'?c.moT:s==='mat'?c.matT:c.trT;
-      const lines=c[s].map(x=>`<tr><td>${esc(x.it?x.it.desc:'')}</td>${!hasR?`<td>${esc(x.it?x.it.unidad:'')}</td>`:''}<td class="num">${fq(x.A)}</td><td class="num">${fm(x.B,4)}</td>${hasR?`<td class="num">${fm(x.C,4)}</td><td class="num">${fm(x.R,5)}</td>`:''}<td class="num">${fm(x.D,5)}</td></tr>`).join('')
-        +(s==='tr'?c.trAuto.map(x=>`<tr><td>${esc(x.it.desc)}</td><td>${esc(x.it.unidad)}</td><td class="num">${fq(x.A)}</td><td class="num">${fm(x.B,4)}</td><td class="num">${fm(x.D,5)}</td></tr>`).join(''):'')
-        +(s==='eq'?`<tr><td>Herramienta menor ${fm(c.herrP)} % M.O.</td><td></td><td></td><td></td><td></td><td class="num">${fm(c.herr,5)}</td></tr>`:'');
-      return `<table class="p"><thead><tr><th colspan="${head.length}">${t}</th></tr><tr>${head.map((h,i)=>`<th class="${i?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${lines}<tr class="sub"><td colspan="${head.length-1}">Subtotal ${{eq:'M',mo:'N',mat:'O',tr:'P'}[s]}</td><td class="num">${fm(tot,5)}</td></tr></tbody></table>`};
-    return `<div class="pg">${headHTML('Análisis de precios unitarios',p)}
-    <div class="pm"><b>Rubro:</b><span>${esc(r.cod)} · ${esc(r.desc)}</span><b>Unidad:</b><span>${esc(r.unidad)}</span>${r.spec?`<b>Especif.:</b><span>${esc(r.spec)}</span>`:''}${r.cpc?`<b>CPC:</b><span>${esc(r.cpc)}</span>`:''}${r.esp?`<b>Notas:</b><span style="grid-column:span 3">${esc(r.esp)}</span>`:''}</div>
-    ${tb('eq','Equipos',['Descripción','Cantidad A','Tarifa B','Costo hora C','Rendim. R','Costo D=C×R'])}
-    ${tb('mo','Mano de obra',['Descripción','Cantidad A','Jornal/h B','Costo hora C','Rendim. R','Costo D=C×R'])}
+      const lines=(s==='eq'?`<tr><td>Herramienta Menor ${fm(c.herrP,c.herrP%1?2:0)}% de M.O.</td><td></td><td></td><td></td><td></td><td class="num">${fm(c.herr,5)}</td></tr>`:'')
+        +c[s].map(x=>`<tr><td>${esc(x.it?x.it.desc:'')}${s==='mo'&&x.it&&x.it.cat?` <span style="float:right">${esc(x.it.cat)}</span>`:''}</td>${!hasR?`<td>${esc(x.it?x.it.unidad:'')}</td>`:''}<td class="num">${fq(x.A)}</td><td class="num">${fm(x.B,s==='mat'||s==='tr'?2:2)}</td>${hasR?`<td class="num">${fm(x.C,2)}</td><td class="num">${fm(x.R,5)}</td>`:''}<td class="num">${fm(x.D,5)}</td></tr>`).join('')
+        +(s==='tr'?c.trAuto.map(x=>`<tr><td>${esc(x.it.desc)}</td><td>${esc(x.it.unidad)}</td><td class="num">${fq(x.A)}</td><td class="num">${fm(x.B,2)}</td><td class="num">${fm(x.D,5)}</td></tr>`).join(''):'');
+      return `<table class="p"><caption>${t}</caption><thead><tr>${head.map((h,i)=>`<th class="${i?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${lines}<tr class="sub"><td colspan="${head.length-1}" style="text-align:right">SUBTOTAL ${{eq:'M',mo:'N',mat:'O',tr:'P'}[s]}</td><td class="num">${fm(tot,5)}</td></tr></tbody></table>`};
+    return `<div class="pg">${headHTML('Análisis de precios unitarios',p,'HOJA '+(ix+1)+' DE '+n)}
+    <div class="pm"><b>Rubro:</b><span>${esc(codImp(r)||r.cod)}</span><b>Unidad:</b><span>${esc(r.unidad)}</span><b>Detalle:</b><span style="grid-column:span 3">${esc(r.desc)}</span>${r.spec?`<b>Especificaciones:</b><span style="grid-column:span 3">${esc(r.spec)}${r.esp?' · '+esc(r.esp):''}</span>`:r.esp?`<b>Especificaciones:</b><span style="grid-column:span 3">${esc(r.esp)}</span>`:''}${r.cpc?`<b>CPC:</b><span style="grid-column:span 3">${esc(r.cpc)}</span>`:''}</div>
+    ${tb('eq','Equipo',['Descripción','Cantidad A','Tarifa B','Costo hora C=A×B','Rendimiento R','Costo D=C×R'])}
+    ${tb('mo','Mano de obra',['Descripción','Cantidad A','Jornal/hr B','Costo hora C=A×B','Rendimiento R','Costo D=C×R'])}
     ${tb('mat','Materiales',['Descripción','Unidad','Cantidad A','Precio unit. B','Costo C=A×B'])}
     ${tb('tr','Transporte',['Descripción','Unidad','Cantidad A','Tarifa B','Costo C=A×B'])}
-    <table class="ptot"><tr><td>Total costo directo (M+N+O+P)</td><td class="num">${fm(c.cd,5)}</td></tr>${c.utiP?`<tr><td>Indirectos ${fm(c.indSoloP)} %</td><td class="num">${fm(c.indSolo,5)}</td></tr><tr><td>Utilidad ${fm(c.utiP)} %</td><td class="num">${fm(c.uti,5)}</td></tr>`:`<tr><td>Indirectos y utilidad ${fm(c.indP)} %</td><td class="num">${fm(c.ind,5)}</td></tr>`}<tr><td>Costo total del rubro</td><td class="num">${fm(c.total,5)}</td></tr><tr><td><b>Valor ofertado</b></td><td class="num"><b>${money(c.pu)}</b></td></tr></table>
-    <div class="pnote">Estos precios no incluyen IVA.</div>${signHTML()}</div>`}).join(''));
+    <table class="ptot"><tr><td>Total costo directo (M+N+O+P)</td><td class="num">${fm(c.cd,5)}</td></tr>${c.utiP?`<tr><td>Indirectos (${fm(c.indSoloP,c.indSoloP%1?2:0)}%)</td><td class="num">${fm(c.indSolo,5)}</td></tr><tr><td>Utilidad (${fm(c.utiP,c.utiP%1?2:0)}%)</td><td class="num">${fm(c.uti,5)}</td></tr>`:`<tr><td>Indirectos y utilidad (${fm(c.indP,c.indP%1?2:0)}%)</td><td class="num">${fm(c.ind,5)}</td></tr>`}<tr><td>Costo total del rubro</td><td class="num">${fm(c.total,5)}</td></tr><tr><td><b>Valor unitario</b></td><td class="num"><b>${fm(c.pu)}</b></td></tr></table>
+    <div class="son">SON: ${esc(sonTxt(c.pu))}</div><div class="son">ESTOS PRECIOS NO INCLUYEN IVA</div>${signHTML()}</div>`}).join(''));
+}
+function numLetras(n){
+  const U=['','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
+  const D=['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'];
+  const C=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+  const lt100=n=>n<30?U[n]:D[Math.floor(n/10)]+(n%10?' y '+U[n%10]:'');
+  const lt1000=n=>n===100?'cien':(n>=100?C[Math.floor(n/100)]+(n%100?' '+lt100(n%100):''):lt100(n));
+  const big=n=>{if(n===0)return 'cero';let s='';const m=Math.floor(n/1e6),k=Math.floor(n%1e6/1000),u=n%1000;
+    if(m)s+=(m===1?'un millón':big(m).replace(/uno$/,'un')+' millones')+' ';
+    if(k)s+=(k===1?'mil':lt1000(k).replace(/uno$/,'ún')+' mil')+' ';
+    if(u)s+=lt1000(u);return s.trim()};
+  return big(n);
 }
 function enLetras(v){
   const U=['','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
