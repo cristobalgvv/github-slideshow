@@ -120,6 +120,30 @@ input.in[readonly]{cursor:pointer}
 .gantt-wrap svg{display:block}
 .cpm td.crit{color:var(--c2);font-weight:650}
 .cpm input.pred{min-width:110px;font-family:var(--f-code);font-size:14px}
+.only-phone{display:none}
+.ph-tot{display:none}
+.crk{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.crk .seg{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.crk .seg button{flex:0 0 auto;min-width:40px}
+.crk-nav{display:flex;align-items:center;gap:10px}
+.crk-nav b{flex:1;text-align:center}
+.cr th.desc,.cr td.desc{position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:1px 0 0 var(--line)}
+.cr thead th.desc{background:var(--sunken);z-index:2}
+.cr tr.group td.desc{background:var(--accent-soft)}
+.cr tfoot td.desc{background:var(--sunken)}
+@media (max-width:640px){
+  .only-phone{display:flex}
+  .cr .code-col{display:none}
+  table.t.cr{font-size:.84rem}
+  .cr .tot-col{display:none}
+  .cr .ph-tot{display:block;color:var(--muted);font-size:.78rem;font-variant-numeric:tabular-nums;margin-top:2px}
+  table.t.cr td.desc{min-width:0;width:auto;max-width:none;font-size:.86rem;line-height:1.25}
+  table.t.cr td,table.t.cr th{padding-left:6px;padding-right:6px}
+  table.t.cr td.pc{min-width:0}
+  table.t.cr td.pc input{width:76px;min-width:0;font-size:17px}
+  table.t.cr .pill{font-size:.68rem;padding:2px 6px}
+  .cr th.desc,.cr td.desc{position:static;box-shadow:none}
+}
 .fp-expr{font:600 1rem/1.6 var(--f-code);padding:16px;background:var(--sunken);border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .sim{width:74px;text-transform:uppercase;font-weight:650}
 .bar-mini{height:6px;border-radius:3px;background:var(--accent);opacity:.75;min-width:2px}
@@ -243,6 +267,7 @@ table.t tfoot td{font-weight:650;background:var(--sunken)}
 <div id="print"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
+<script src="vendor/morphdom.min.js"></script>
 <script>
 (function(){
 'use strict';
@@ -434,15 +459,22 @@ const on=fn=>{const k=String(++hc);H.set(k,fn);return k};
 const main=document.getElementById('main'),modal=document.getElementById('modal');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&H.has(b.dataset.c)){e.preventDefault();H.get(b.dataset.c)(e,b)}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.v&&H.has(t.dataset.v))H.get(t.dataset.v)(t.value,t)});
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('td input.cell.n')){const v0=t.value;setTimeout(()=>{try{if(document.activeElement===t&&t.value===v0)t.select()}catch(_){}},0)}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.i&&H.has(t.dataset.i))H.get(t.dataset.i)(t.value,t)});
 document.addEventListener('keydown',e=>{
-  if(e.key==='Enter'&&e.target.matches('input.cell,input.in')){e.target.blur()}
+  if(e.key==='Enter'&&e.target.matches('input.cell,input.in')){
+    const td=e.target.closest('td');
+    if(td){e.preventDefault();const k=td.dataset.k,ci=td.cellIndex;let tr=td.parentElement.nextElementSibling;
+      while(tr){const c=k!=null?tr.querySelector(`td[data-k="${k}"] input`):(tr.cells[ci]&&tr.cells[ci].querySelector('input'));if(c&&c.offsetParent){c.focus();c.select&&c.select();return}tr=tr.nextElementSibling}}
+    e.target.blur()}
   if(e.key==='Escape'&&!modal.hidden)closeModal();
 });
 document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;st.tab=b.dataset.tab;st.presId=null;st.sub=null;st.cmo=false;st.rubroId=null;st.from=null;render();window.scrollTo(0,0)});
 
 let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
-function change(fn){return v=>{fn(v);save();render()}}
+/* se redibuja después de que el foco pasa al campo siguiente (flecha ∨ del iPhone, Tab o Intro) */
+let rT=null;function renderSoon(){clearTimeout(rT);rT=setTimeout(render,0)}
+function change(fn){return v=>{fn(v);save();renderSoon()}}
 
 /* ---------- modales ---------- */
 let modalRender=null;
@@ -486,7 +518,19 @@ function render(){
   else if(st.tab==='insumos')h=st.cmo?viewCMO():viewInsumos();
   else if(st.tab==='herr')h=viewHerr();
   else h=viewAjustes();
-  main.innerHTML=`<div class="wrap">${!storageOK?'<div class="banner">Este navegador no permite guardar datos aquí. Usa <b>Ajustes → Exportar respaldo</b> antes de cerrar.</div>':''}${h}</div>`;
+  const html=`<div class="wrap">${!storageOK?'<div class="banner">Este navegador no permite guardar datos aquí. Usa <b>Ajustes → Exportar respaldo</b> antes de cerrar.</div>':''}${h}</div>`;
+  const tpl=document.createElement('main');tpl.id='main';tpl.innerHTML=html;
+  /* cada campo lleva un identificador estable para que la actualización no confunda unos con otros */
+  tpl.querySelectorAll('input,select,textarea').forEach((e,i)=>{if(!e.id)e.id='f'+i});
+  if(window.morphdom&&main.firstElementChild){
+    morphdom(main,tpl,{
+      onBeforeElUpdated:(from,to)=>{
+        if(from.tagName==='DETAILS'){if(from.open)to.setAttribute('open','');else to.removeAttribute('open')}
+        if(from===document.activeElement&&(from.tagName==='INPUT'||from.tagName==='TEXTAREA')&&from.type!=='checkbox'){
+          /* el campo donde escribe la persona: solo se actualizan atributos, no su texto ni el cursor */
+          for(const a of [...to.attributes])if(a.name!=='value'&&from.getAttribute(a.name)!==a.value)from.setAttribute(a.name,a.value);return false}
+        return !from.isEqualNode(to)}});
+  }else{main.innerHTML='';while(tpl.firstChild)main.appendChild(tpl.firstChild)}
   if(!modal.hidden)drawModal();
 }
 
@@ -658,13 +702,14 @@ function viewCrono(){
   const p=byId('presupuestos',st.presId);if(!p){st.sub=null;return viewPresList()}
   const cr=calcCrono(p),c=cr.c,n=cr.n;
   const setC=(k,num)=>on(change(v=>{c[k]=num?N(v):v}));
-  const head=Array.from({length:n},(_,k)=>`<th class="num">Periodo ${k+1}<br><span style="font-weight:500;text-transform:none;letter-spacing:0">${fm(N(c.dur),0)} ${esc(c.unidad)}</span></th>`).join('');
+  const kSel=Math.min(n-1,Math.max(0,st.crK||0));
+  const head=Array.from({length:n},(_,k)=>`<th class="num" data-k="${k}">Periodo ${k+1}<br><span style="font-weight:500;text-transform:none;letter-spacing:0">${fm(N(c.dur),0)} ${esc(c.unidad)}</span></th>`).join('');
   const rows=cr.rows.map(row=>{
-    if(row.isG)return `<tr class="group"><td></td><td>${esc(row.i.grupo)}</td><td class="num">${fm(row.tot)}</td>${row.per.map(v=>`<td class="num">${v?fm(v):''}</td>`).join('')}<td></td></tr>`;
-    return `<tr><td class="code">${esc(row.r?row.r.cod:'')}</td><td class="desc"><a class="link" data-c="${on(()=>cronoModal(p,cr,row))}">${esc(row.r?row.r.desc:'Rubro eliminado')}</a></td><td class="num">${fm(row.tot)}</td>
-      ${row.pc.map((x,k)=>`<td class="pc${x?' on':''}"><input class="cell n" inputmode="decimal" aria-label="% periodo ${k+1}" value="${x?fm(x,x%1?2:0):''}" placeholder="–" data-v="${on(change(v=>{const arr=(c.pct[row.i.id]||[]).slice(0,n).map(N);while(arr.length<n)arr.push(0);arr[k]=N(v);c.pct[row.i.id]=arr}))}"><small>${x?fm(row.vals[k]):''}</small></td>`).join('')}
+    if(row.isG)return `<tr class="group"><td class="code-col"></td><td class="desc">${esc(row.i.grupo)}<small class="ph-tot">${fm(row.tot)}</small></td><td class="num tot-col">${fm(row.tot)}</td>${row.per.map((v,k)=>`<td class="num" data-k="${k}">${v?fm(v):''}</td>`).join('')}<td></td></tr>`;
+    return `<tr><td class="code code-col">${esc(row.r?row.r.cod:'')}</td><td class="desc"><a class="link" data-c="${on(()=>cronoModal(p,cr,row))}">${esc(row.r?row.r.desc:'Rubro eliminado')}</a><small class="ph-tot">${money(row.tot)}</small></td><td class="num tot-col">${fm(row.tot)}</td>
+      ${row.pc.map((x,k)=>`<td class="pc${x?' on':''}" data-k="${k}"><input id="pc-${row.i.id}-${k}" class="cell n" inputmode="decimal" enterkeyhint="next" aria-label="% periodo ${k+1}" value="${x?fm(x,x%1?2:0):''}" placeholder="–" data-v="${on(change(v=>{const arr=(c.pct[row.i.id]||[]).slice(0,n).map(N);while(arr.length<n)arr.push(0);arr[k]=N(v);c.pct[row.i.id]=arr}))}"><small>${x?fm(row.vals[k]):''}</small></td>`).join('')}
       <td class="num"><span class="pill ${Math.abs(row.sum-100)<=0.001?'ok':'warn'}">${fm(row.sum)} %</span></td></tr>`}).join('');
-  const foot=(label,arr,f)=>`<tr><td></td><td>${label}</td><td></td>${arr.map(v=>`<td class="num">${f(v)}</td>`).join('')}<td></td></tr>`;
+  const foot=(label,arr,f)=>`<tr><td class="code-col"></td><td class="desc">${label}</td><td class="tot-col"></td>${arr.map((v,k)=>`<td class="num" data-k="${k}">${f(v)}</td>`).join('')}<td></td></tr>`;
   return `<div><button class="back" data-c="${on(()=>{st.sub=null;render()})}">‹ ${esc(p.nombre||'Presupuesto')}</button></div>
   <div class="bar"><div class="grow"><h1>Cronograma valorado</h1><div class="muted">${money(cr.tot)} sin IVA · Plazo ${esc(cronoPlazo(c))}</div></div>
     <div class="actions"><button class="btn" data-c="${on(()=>printCrono(p))}">Imprimir / PDF</button></div></div>
@@ -682,10 +727,13 @@ function viewCrono(){
   ${cr.incompletos?`<div class="banner">${cr.incompletos} rubro${cr.incompletos>1?'s':''} no suma${cr.incompletos>1?'n':''} 100 %. Toca la descripción de un rubro para repartirlo entre periodos, o escribe el % en cada periodo.</div>`:''}
   <div class="panel"><div class="legend"><span><i style="width:12px;height:12px;border-radius:3px;background:var(--c2)"></i>Avance del periodo</span><span><i style="width:18px;height:2px;background:var(--c1)"></i>Avance acumulado</span></div>
     <div class="chart-wrap" id="curve">${curveSVG(cr)}<div class="tip" id="tip" hidden></div></div></div>
-  <div class="panel"><div class="tbl"><table class="t cr"><thead><tr><th>Código</th><th>Descripción</th><th class="num">Total</th>${head}<th class="num">Suma</th></tr></thead>
+  <style>@media (max-width:640px){.cr [data-k]:not([data-k="${kSel}"]){display:none}}</style>
+  <div class="panel">${n>1?`<div class="crk only-phone"><span class="muted">Periodo que editas:</span><div class="seg">${Array.from({length:n},(_,k)=>`<button aria-pressed="${k===kSel}" data-c="${on(()=>{st.crK=k;render()})}">${k+1}</button>`).join('')}</div>
+      <div class="crk-nav"><button class="btn small" aria-label="Periodo anterior" data-c="${on(()=>{st.crK=Math.max(0,kSel-1);render()})}">‹</button><b>Periodo ${kSel+1} de ${n}</b> <span class="muted">${fm(N(c.dur),0)} ${esc(c.unidad)}</span><button class="btn small" aria-label="Periodo siguiente" data-c="${on(()=>{st.crK=Math.min(n-1,kSel+1);render()})}">›</button></div></div>`:''}
+    <div class="tbl"><table class="t cr"><thead><tr><th class="code-col">Código</th><th class="desc">Descripción</th><th class="num tot-col">Total</th>${head}<th class="num">Suma</th></tr></thead>
     <tbody>${rows||`<tr><td colspan="${n+4}" class="empty">Agrega rubros al presupuesto para programarlos.</td></tr>`}</tbody>
     <tfoot>${foot('Inversión del periodo',cr.per,v=>fm(v))}${foot('Avance del periodo (%)',cr.av,v=>fm(v,3))}${foot('Inversión acumulada',cr.acum,v=>fm(v))}${foot('Avance acumulado (%)',cr.avAcum,v=>fm(v,3))}</tfoot></table></div></div>
-  <p class="note">Escribe el porcentaje de cada rubro que se ejecuta en cada periodo; debajo aparece su valor. Los totales no incluyen IVA, como en PUNIS.</p>`;
+  <p class="note">Escribe el porcentaje de cada rubro que se ejecuta en cada periodo; debajo aparece su valor. En el iPhone se edita un periodo a la vez: la flecha ∨ del teclado baja al rubro siguiente de la misma columna. En el iPad, la tecla Intro también baja. Los totales no incluyen IVA, como en PUNIS.</p>`;
 }
 /* tooltip de la curva */
 document.addEventListener('pointermove',e=>{
