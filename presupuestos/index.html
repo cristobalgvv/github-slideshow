@@ -213,38 +213,40 @@ table.t tfoot td{font-weight:650;background:var(--sunken)}
   #print{display:block}
   .pg{page-break-after:always}
   .pg:last-child{page-break-after:auto}
-  #print{font-size:9pt;line-height:1.3}
-  .oh{display:flex;align-items:center;gap:12px;margin-bottom:6px}
-  .oh img{max-height:52px;max-width:120px}
-  .oh-t{flex:1;text-align:center;font-weight:700;font-size:11pt;text-transform:uppercase}
-  .oh-t small{display:block;font-weight:600;font-size:9pt}
-  .ohm{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:8.5pt;margin:4px 0 8px}
-  .ohm b{font-weight:700;text-transform:uppercase}
-  .otit{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:3px 0;margin:4px 0 8px}
-  .otit h1{font-size:10.5pt;margin:0;text-transform:uppercase;flex:1;text-align:center}
-  .otit span{font-size:8.5pt;white-space:nowrap}
-  .ph{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}
-  .pm{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:2px 10px;margin-bottom:8px;font-size:8.5pt}
-  .pm b{font-weight:700;text-transform:uppercase}
-  table.p{width:100%;border-collapse:collapse;margin-bottom:6px;font-size:8pt}
-  table.p th,table.p td{border:1px solid #666;padding:2px 4px;vertical-align:top}
-  #print.sinlineas table.p th,#print.sinlineas table.p td{border-left:0;border-right:0;border-color:#aaa}
-  table.p th{background:#e6e6e6;text-align:left;text-transform:uppercase;font-size:7.5pt}
-  table.p td.num,table.p th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-  table.p tr.g td{background:#f1f1f1;font-weight:700;text-transform:uppercase}
-  table.p .sub td{font-weight:700}
-  table.p caption{caption-side:top;text-align:left;font-weight:700;padding:3px 0;text-transform:uppercase}
-  .ptot{margin-left:auto;width:55%;border-collapse:collapse;font-size:8.5pt}
-  .ptot td{padding:2px 6px;border:1px solid #666}
-  .ptot td:first-child{text-transform:uppercase}
-  .son{margin:6px 0;font-weight:700;text-transform:uppercase;font-size:8.5pt}
-  .ofecha{margin-top:16px;text-transform:uppercase;font-size:8.5pt}
-  .sign{display:flex;justify-content:space-around;gap:24px;margin-top:48px;font-size:8.5pt;text-align:center;page-break-inside:avoid}
-  .sign div{border-top:1px solid #000;padding-top:3px;min-width:190px;max-width:45%}
-  .sign b{display:block;text-transform:uppercase}
-  .pnote{font-size:7.5pt;color:#222;margin-top:6px}
-}  .pnote{font-size:8pt;color:#333;margin-top:6px}
 }
+/* documentos (impresión y PDF) */
+.doc{color:#000;background:#fff}
+.pgx{background:#fff;padding-bottom:2px}
+.doc{font-size:9pt;line-height:1.3}
+.doc .oh{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.doc .oh img{max-height:52px;max-width:120px}
+.doc .oh-t{flex:1;text-align:center;font-weight:700;font-size:11pt;text-transform:uppercase}
+.doc .oh-t small{display:block;font-weight:600;font-size:9pt}
+.doc .ohm{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:8.5pt;margin:4px 0 8px}
+.doc .ohm b{font-weight:700;text-transform:uppercase}
+.doc .otit{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:3px 0;margin:4px 0 8px}
+.doc .otit h1{font-size:10.5pt;margin:0;text-transform:uppercase;flex:1;text-align:center}
+.doc .otit span{font-size:8.5pt;white-space:nowrap}
+.doc .ph{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}
+.doc .pm{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:2px 10px;margin-bottom:8px;font-size:8.5pt}
+.doc .pm b{font-weight:700;text-transform:uppercase}
+.doc table.p{width:100%;border-collapse:collapse;margin-bottom:6px;font-size:8pt}
+.doc table.p th,.doc table.p td{border:1px solid #666;padding:2px 4px;vertical-align:top}
+.doc.sinlineas table.p th,.doc.sinlineas table.p td{border-left:0;border-right:0;border-color:#aaa}
+.doc table.p th{background:#e6e6e6;text-align:left;text-transform:uppercase;font-size:7.5pt}
+.doc table.p td.num,.doc table.p th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.doc table.p tr.g td{background:#f1f1f1;font-weight:700;text-transform:uppercase}
+.doc table.p .sub td{font-weight:700}
+.doc table.p caption{caption-side:top;text-align:left;font-weight:700;padding:3px 0;text-transform:uppercase}
+.doc .ptot{margin-left:auto;width:55%;border-collapse:collapse;font-size:8.5pt}
+.doc .ptot td{padding:2px 6px;border:1px solid #666}
+.doc .ptot td:first-child{text-transform:uppercase}
+.doc .son{margin:6px 0;font-weight:700;text-transform:uppercase;font-size:8.5pt}
+.doc .ofecha{margin-top:16px;text-transform:uppercase;font-size:8.5pt}
+.doc .sign{display:flex;justify-content:space-around;gap:24px;margin-top:48px;font-size:8.5pt;text-align:center;page-break-inside:avoid}
+.doc .sign div{border-top:1px solid #000;padding-top:3px;min-width:190px;max-width:45%}
+.doc .sign b{display:block;text-transform:uppercase}
+.doc .pnote{font-size:7.5pt;color:#222;margin-top:6px}
 </style>
 </head>
 <body>
@@ -1499,10 +1501,66 @@ let COLLECT=null;
 function doPrint(html,opt){
   if(COLLECT){COLLECT.push(html);return}
   const S=impS(),papel={A4:'A4',Carta:'letter',Oficio:'legal'}[S.papel]||'A4';
-  P.className=S.lineas?'':'sinlineas';P.style.fontFamily=`"${S.fuente}", Arial, Helvetica, sans-serif`;
+  P.className='doc'+(S.lineas?'':' sinlineas');P.style.fontFamily=`"${S.fuente}", Arial, Helvetica, sans-serif`;
   P.innerHTML=`<style>@page{size:${papel} ${opt&&opt.landscape?'landscape':'portrait'};margin:12mm 10mm}</style>`+html;
-  if(inFrame){toast('Para imprimir o guardar en PDF, abre la app instalada en tu iPad o iPhone.')}
-  setTimeout(()=>{try{window.print()}catch(e){toast('Este navegador no permite imprimir.')}},60);
+  LASTP={opt:opt||{},name:pdfName()};
+  if(inFrame){toast('En esta vista previa no se puede imprimir. Abre la app instalada en tu iPad o iPhone.');return}
+  printSheet();
+}
+let LASTP={};
+function pdfName(){const h=P.querySelector('.otit h1'),pr=PRP&&PRP.nombre,t=(h?h.textContent:'documento').split(/[,·]/)[0].trim();return slug(t.slice(0,45)+(pr?' '+pr.slice(0,45):''))+'.pdf'}
+function printSheet(){
+  let st_='menu',prog='',blob=null,url=null,err='';
+  const n=P.querySelectorAll('.pg').length;
+  const draw=()=>`<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-h"><h2 style="flex:1">Imprimir o guardar en PDF</h2><button class="icon-btn" aria-label="Cerrar" data-c="${on(()=>{if(url)URL.revokeObjectURL(url);closeModal()})}">✕</button></div>
+    <div class="sheet-b">${st_==='menu'?`<div class="list">
+      <button class="row" data-c="${on(()=>{closeModal();try{window.print()}catch(e){toast('Este navegador no permite imprimir. Usa «Crear PDF».')}})}"><span><span class="t1">Imprimir</span><br><span class="t2">Abre la impresión del sistema (AirPrint en iPhone y iPad). Desde ahí también puedes guardar en PDF.</span></span><span class="amt">›</span></button>
+      <button class="row" data-c="${on(async()=>{st_='gen';prog='Preparando…';drawModal();try{blob=await makePDF((a,b)=>{prog=`Página ${a} de ${b}`;if(modalRender===draw)drawModal()});url=URL.createObjectURL(blob);st_='ok'}catch(e){err=e.message||String(e);st_='err'}if(modalRender===draw)drawModal()})}"><span><span class="t1">Crear PDF</span><br><span class="t2">Genera el archivo en el dispositivo para guardarlo en Archivos, imprimirlo o enviarlo por WhatsApp o correo. Úsalo si «Imprimir» no abre nada.</span></span><span class="amt">›</span></button></div>`
+    :st_==='gen'?`<div class="empty">Creando PDF… ${esc(prog)}<br><span class="note">${n>20?'Son muchas páginas; puede tardar un poco.':''}</span></div>`
+    :st_==='err'?`<div class="empty">No se pudo crear el PDF: ${esc(err)}</div>`
+    :`<div class="empty"><b>PDF listo</b> · ${esc(LASTP.name)} · ${fm(blob.size/1024,0)} KB</div><div class="actions" style="padding:0 16px 16px;justify-content:center">
+        <button class="btn primary" data-c="${on(()=>{const f=new File([blob],LASTP.name,{type:'application/pdf'});
+          if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:LASTP.name}).catch(e=>{if(e&&e.name!=='AbortError')toast('No se pudo compartir: '+e.message)});
+          else{const a=document.createElement('a');a.href=url;a.download=LASTP.name;document.body.appendChild(a);a.click();a.remove()}})}">Compartir, imprimir o guardar</button>
+        <a class="btn" href="${url}" target="_blank" rel="noopener">Abrir PDF</a></div>`}</div></div>`;
+  openModal(draw);
+}
+function loadLib(src,ok){return ok()?Promise.resolve():loadScript(src)}
+function paginate(pg,wrap,H){
+  const out=[];let cur;
+  const nw=()=>{cur=document.createElement('div');cur.className='pgx';wrap.innerHTML='';wrap.appendChild(cur);out.push(cur)};
+  nw();const fits=()=>cur.scrollHeight<=H+1;
+  for(const ch of [...pg.children]){
+    if(ch.tagName==='STYLE')continue;
+    if(ch.tagName==='TABLE'&&ch.tBodies.length&&ch.classList.contains('p')){
+      const shell=()=>{const t=ch.cloneNode(false);if(ch.caption)t.appendChild(ch.caption.cloneNode(true));if(ch.tHead)t.appendChild(ch.tHead.cloneNode(true));const b=document.createElement('tbody');t.appendChild(b);cur.appendChild(t);return b};
+      let b=shell();
+      if(!fits()&&cur.children.length>1){b.parentNode.remove();nw();b=shell()}
+      for(const tb of ch.tBodies)for(const tr of [...tb.rows]){const r=tr.cloneNode(true);b.appendChild(r);if(!fits()&&b.rows.length>1){b.removeChild(r);nw();b=shell();b.appendChild(r)}}
+      if(ch.tFoot){const f=ch.tFoot.cloneNode(true);b.parentNode.appendChild(f);if(!fits()){f.remove();nw();const b2=shell();b2.parentNode.appendChild(f)}}
+      continue}
+    const c=ch.cloneNode(true);cur.appendChild(c);if(!fits()&&cur.children.length>1){c.remove();nw();cur.appendChild(c)}
+  }
+  return out;
+}
+async function makePDF(onProg){
+  await loadLib('vendor/html2canvas.min.js',()=>window.html2canvas);await loadLib('vendor/jspdf.umd.min.js',()=>window.jspdf);
+  const S=impS(),land=!!LASTP.opt.landscape,fmt=({A4:[210,297],Carta:[215.9,279.4],Oficio:[215.9,355.6]})[S.papel]||[210,297];
+  const [pw,ph]=land?[fmt[1],fmt[0]]:fmt,mx=10,my=12,cw=pw-2*mx,chh=ph-2*my,PX=96/25.4;
+  const wrap=document.createElement('div');wrap.id='pdfwrap';wrap.className=P.className;
+  wrap.style.cssText=`position:fixed;left:-30000px;top:0;width:${cw*PX}px;font-family:${P.style.fontFamily};font-size:9pt;line-height:1.3`;document.body.appendChild(wrap);
+  try{
+    const pages=[];for(const pg of P.querySelectorAll('.pg'))pages.push(...paginate(pg,wrap,chh*PX));
+    const {jsPDF}=window.jspdf,docu=new jsPDF({unit:'mm',format:fmt,orientation:land?'landscape':'portrait',compress:true});
+    for(let i=0;i<pages.length;i++){
+      onProg(i+1,pages.length);wrap.innerHTML='';wrap.appendChild(pages[i]);
+      const cv=await html2canvas(pages[i],{scale:2,backgroundColor:'#ffffff',logging:false,useCORS:true});
+      if(i)docu.addPage(fmt,land?'landscape':'portrait');
+      const h=Math.min(chh,cv.height/cv.width*cw);docu.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',mx,my,cw,h,undefined,'FAST');
+      await new Promise(r=>setTimeout(r,0));
+    }
+    return docu.output('blob');
+  }finally{wrap.remove()}
 }
 const IMP_DEF={departamento:'',elaborado:'',elaboradoCargo:'ELABORADO',vb:'',vbCargo:'',codigo:'cod',fechaCompleta:true,iva:true,lineas:true,fuente:'Arial',papel:'A4',logo:''};
 function impS(){return Object.assign({},IMP_DEF,db.settings.imp||{})}
