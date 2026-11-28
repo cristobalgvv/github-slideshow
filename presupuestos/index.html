@@ -21,14 +21,14 @@
   --f-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --f-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
   --f-code:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  --r:10px;
+  --r:10px; --c1:#1f6bb0; --c2:#c2873a;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#111618; --surface:#1a2124; --sunken:#151b1d; --ink:#e5eae9; --muted:#97a3a5; --line:#2d373a;
-  --accent:#72b2e2; --accent-soft:#1d3141; --accent-ink:#0a1824; --total:#f0b45c; --danger:#ff8a80; --ok:#8fd19e; color-scheme:dark}}
+  --accent:#72b2e2; --accent-soft:#1d3141; --accent-ink:#0a1824; --total:#f0b45c; --danger:#ff8a80; --ok:#8fd19e; --c1:#4f9de0; --c2:#c08236; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#111618; --surface:#1a2124; --sunken:#151b1d; --ink:#e5eae9; --muted:#97a3a5; --line:#2d373a;
-  --accent:#72b2e2; --accent-soft:#1d3141; --accent-ink:#0a1824; --total:#f0b45c; --danger:#ff8a80; --ok:#8fd19e; color-scheme:dark}
+  --accent:#72b2e2; --accent-soft:#1d3141; --accent-ink:#0a1824; --total:#f0b45c; --danger:#ff8a80; --ok:#8fd19e; --c1:#4f9de0; --c2:#c08236; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-ui);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
@@ -98,6 +98,18 @@ input.in[readonly]{cursor:pointer}
 .ci-row input{text-align:right}
 .brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
 @media (max-width:560px){.brow{grid-template-columns:1fr}}
+.cr td.pc{min-width:84px;padding:3px 6px;text-align:right}
+.cr td.pc input{min-width:64px;width:72px;padding:4px 6px}
+.cr td.pc small{display:block;font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums;padding-right:6px}
+.cr td.pc.on{background:color-mix(in srgb,var(--c2) 14%,transparent)}
+.cr tfoot td{white-space:nowrap}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);border-color:transparent}
+.pill.warn{background:color-mix(in srgb,var(--total) 16%,transparent);color:var(--total);border-color:transparent}
+.chart-wrap{position:relative;padding:8px 16px 14px}
+.chart-wrap svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 16px 0;font-size:.85rem;color:var(--muted)}
+.legend i{display:inline-block;vertical-align:middle;margin-right:6px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:.82rem;line-height:1.35;white-space:nowrap;transform:translate(-50%,-110%);z-index:3}
 .fp-expr{font:600 1rem/1.6 var(--f-code);padding:16px;background:var(--sunken);border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .sim{width:74px;text-transform:uppercase;font-weight:650}
 .bar-mini{height:6px;border-radius:3px;background:var(--accent);opacity:.75;min-width:2px}
@@ -437,7 +449,7 @@ function render(){
   H=new Map();
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===st.tab?'page':'false'));
   let h='';
-  if(st.tab==='pres')h=st.presId?(st.sub==='fp'?viewFP():viewPres()):viewPresList();
+  if(st.tab==='pres')h=st.presId?(st.sub==='fp'?viewFP():st.sub==='crono'?viewCrono():viewPres()):viewPresList();
   else if(st.tab==='rubros')h=st.rubroId?viewRubro():viewRubroList();
   else if(st.tab==='insumos')h=viewInsumos();
   else h=viewAjustes();
@@ -491,6 +503,7 @@ function viewPres(){
       <button class="btn" data-c="${on(()=>printPres(p))}">Imprimir / PDF</button>
       <button class="btn" data-c="${on(()=>printAPUs(p))}">APU en PDF</button>
       <button class="btn" data-c="${on(()=>{st.sub='fp';render();scrollTo(0,0)})}">Fórmula polinómica</button>
+      <button class="btn" data-c="${on(()=>{st.sub='crono';render();scrollTo(0,0)})}">Cronograma</button>
       <button class="btn" data-c="${on(()=>exportCSV(p))}">Excel (CSV)</button>
       <button class="btn" data-c="${on(()=>{const cp=JSON.parse(JSON.stringify(p));cp.id=uid();cp.ejemplo=false;cp.nombre=p.nombre+' (copia)';cp.fecha=today();cp.items.forEach(i=>i.id=uid());db.presupuestos.push(cp);save();st.presId=cp.id;render();toast('Presupuesto duplicado')})}">Duplicar</button>
       <button class="btn danger" data-c="${on(()=>ask('¿Eliminar «'+p.nombre+'»?','Eliminar',()=>{db.presupuestos=db.presupuestos.filter(x=>x!==p);save();st.presId=null;render();toast('Presupuesto eliminado')}))}">Eliminar</button>
@@ -551,6 +564,93 @@ function viewFP(){
   <p class="note">Coeficientes con 3 decimales; si la suma no da 1,000, la diferencia se aplica al primer componente de la lista, como hace PUNIS. El equipo incluye el transporte de materiales. El símbolo de cada trabajador sale de su categoría salarial (EO D2 → Z6, OP C1 → Z15…). S.R.H. = salario real por hora.</p>`
   :`<div class="panel"><div class="empty">Agrega rubros con cantidades al presupuesto para calcular la fórmula polinómica.</div></div>`}`;
 }
+/* ---------- cronograma valorado (método PUNIS) ---------- */
+function cronoCfg(p){if(!p.crono)p.crono={n:2,dur:15,unidad:'días',plazo:'',pct:{}};if(!p.crono.pct)p.crono.pct={};return p.crono}
+const cronoN=c=>Math.max(1,Math.min(60,Math.round(N(c.n))||1));
+function cronoPlazo(c){if(c.plazo)return c.plazo;const t=cronoN(c)*N(c.dur);return c.unidad==='días'?t+' días calendario':t+' '+c.unidad}
+function evenSplit(n,a,b){const k=b-a+1,arr=Array(n).fill(0);const base=Math.floor(10000/k)/100;for(let i=a;i<=b;i++)arr[i]=base;arr[b]=r2(100-base*(k-1));return arr}
+function calcCrono(p){
+  const c=cronoCfg(p),n=cronoN(c),pres=calcPres(p);
+  const per=Array(n).fill(0);let tot=0,grp=null,incompletos=0;const rows=[];
+  for(const row of pres.rows){
+    if(row.isG){grp={...row,per:Array(n).fill(0)};rows.push(grp);continue}
+    const pc=(c.pct[row.i.id]||[]).slice(0,n).map(N);while(pc.length<n)pc.push(0);
+    const vals=pc.map(x=>row.tot*x/100),sum=r2(pc.reduce((a,b)=>a+b,0));
+    vals.forEach((v,k)=>{per[k]+=v;if(grp)grp.per[k]+=v});
+    tot+=row.tot;if(Math.abs(sum-100)>0.001)incompletos++;
+    rows.push({...row,pc,vals,sum});
+  }
+  let a=0;const acum=per.map(v=>a+=v);tot=r2(tot);
+  const pctOf=v=>tot?Math.round(v/tot*100000)/1000:0;
+  return {c,n,rows,per,acum,tot,av:per.map(pctOf),avAcum:acum.map(pctOf),incompletos,iva:pres.iva,ivaP:pres.ivaP};
+}
+function curveSVG(cr,print){
+  const W=720,H=250,L=46,R=18,T=16,B=34,n=cr.n,bw=(W-L-R)/n,y=v=>T+(H-T-B)*(1-v/100);
+  const c1=print?'#1f6bb0':'var(--c1)',c2=print?'#c2873a':'var(--c2)',ink=print?'#444':'var(--muted)',grid=print?'#ddd':'var(--line)';
+  let g='';for(const v of [0,25,50,75,100])g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${grid}" stroke-width="1"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="${ink}">${v} %</text>`;
+  const step=Math.ceil(n/12);
+  const bars=cr.av.map((v,k)=>{const x=L+k*bw+bw*.22,w=Math.max(2,bw*.56),y0=y(0),y1=y(Math.max(0,v)),h=y0-y1,rr=Math.min(4,h,w/2);
+    return (h>0?`<path d="M${x},${y0} V${y1+rr} Q${x},${y1} ${x+rr},${y1} H${x+w-rr} Q${x+w},${y1} ${x+w},${y1+rr} V${y0} Z" fill="${c2}"/>`:'')
+      +(k%step===0||k===n-1?`<text x="${L+k*bw+bw/2}" y="${H-B+18}" text-anchor="middle" font-size="11" fill="${ink}">${k+1}</text>`:'')}).join('');
+  const pts=[[L,y(0)],...cr.avAcum.map((v,k)=>[L+(k+1)*bw,y(v)])];
+  const line=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${c1}" stroke-width="2" stroke-linejoin="round"/>`
+    +pts.slice(1).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${c1}" stroke="${print?'#fff':'var(--surface)'}" stroke-width="2"/>`).join('');
+  const last=pts[pts.length-1],lab=`<text x="${last[0]-10}" y="${last[1]+(last[1]<T+20?16:-10)}" text-anchor="end" font-size="12" font-weight="600" fill="${print?'#222':'var(--ink)'}">${fm(cr.avAcum[n-1],1)} %</text>`;
+  const hits=print?'':cr.av.map((v,k)=>`<rect data-k="${k}" x="${L+k*bw}" y="${T}" width="${bw}" height="${H-T-B}" fill="transparent"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva de inversión: avance por periodo y avance acumulado">${g}${bars}${line}${lab}<text x="${L+(W-L-R)/2}" y="${H-2}" text-anchor="middle" font-size="11" fill="${ink}">Periodo</text>${hits}</svg>`;
+}
+function cronoModal(p,cr,row){
+  const n=cr.n;let a=0,b=n-1;const first=row.pc.findIndex(x=>x>0);if(first>=0){a=first;b=n-1-[...row.pc].reverse().findIndex(x=>x>0)}
+  const opts=sel=>Array.from({length:n},(_,k)=>`<option value="${k}"${k===sel?' selected':''}>Periodo ${k+1}</option>`).join('');
+  openModal(()=>`<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-h"><h2 style="flex:1">Programar rubro</h2><button class="icon-btn" aria-label="Cerrar" data-c="${on(closeModal)}">✕</button></div>
+    <div class="sheet-b"><p style="padding:0 16px;margin:12px 0 0"><b>${esc(row.r?row.r.desc:'')}</b><br><span class="muted">${money(row.tot)}</span></p>
+    <div class="form"><div class="field"><label for="cm-a">Desde</label><select id="cm-a" class="in" data-v="${on(v=>{a=+v})}">${opts(a)}</select></div>
+    <div class="field"><label for="cm-b">Hasta</label><select id="cm-b" class="in" data-v="${on(v=>{b=+v})}">${opts(b)}</select></div></div>
+    <p class="note" style="padding:0 16px 12px">Reparte el 100 % en partes iguales entre los periodos elegidos.</p></div>
+    <div class="sheet-f"><button class="btn danger" style="margin-right:auto" data-c="${on(()=>{delete cr.c.pct[row.i.id];closeModal();save();render()})}">Vaciar fila</button><button class="btn" data-c="${on(closeModal)}">Cancelar</button>
+    <button class="btn primary" data-c="${on(()=>{const x=Math.min(a,b),y=Math.max(a,b);cr.c.pct[row.i.id]=evenSplit(n,x,y);closeModal();save();render()})}">Repartir</button></div></div>`);
+}
+function viewCrono(){
+  const p=byId('presupuestos',st.presId);if(!p){st.sub=null;return viewPresList()}
+  const cr=calcCrono(p),c=cr.c,n=cr.n;
+  const setC=(k,num)=>on(change(v=>{c[k]=num?N(v):v}));
+  const head=Array.from({length:n},(_,k)=>`<th class="num">Periodo ${k+1}<br><span style="font-weight:500;text-transform:none;letter-spacing:0">${fm(N(c.dur),0)} ${esc(c.unidad)}</span></th>`).join('');
+  const rows=cr.rows.map(row=>{
+    if(row.isG)return `<tr class="group"><td></td><td>${esc(row.i.grupo)}</td><td class="num">${fm(row.tot)}</td>${row.per.map(v=>`<td class="num">${v?fm(v):''}</td>`).join('')}<td></td></tr>`;
+    return `<tr><td class="code">${esc(row.r?row.r.cod:'')}</td><td class="desc"><a class="link" data-c="${on(()=>cronoModal(p,cr,row))}">${esc(row.r?row.r.desc:'Rubro eliminado')}</a></td><td class="num">${fm(row.tot)}</td>
+      ${row.pc.map((x,k)=>`<td class="pc${x?' on':''}"><input class="cell n" inputmode="decimal" aria-label="% periodo ${k+1}" value="${x?fm(x,x%1?2:0):''}" placeholder="–" data-v="${on(change(v=>{const arr=(c.pct[row.i.id]||[]).slice(0,n).map(N);while(arr.length<n)arr.push(0);arr[k]=N(v);c.pct[row.i.id]=arr}))}"><small>${x?fm(row.vals[k]):''}</small></td>`).join('')}
+      <td class="num"><span class="pill ${Math.abs(row.sum-100)<=0.001?'ok':'warn'}">${fm(row.sum)} %</span></td></tr>`}).join('');
+  const foot=(label,arr,f)=>`<tr><td></td><td>${label}</td><td></td>${arr.map(v=>`<td class="num">${f(v)}</td>`).join('')}<td></td></tr>`;
+  return `<div><button class="back" data-c="${on(()=>{st.sub=null;render()})}">‹ ${esc(p.nombre||'Presupuesto')}</button></div>
+  <div class="bar"><div class="grow"><h1>Cronograma valorado</h1><div class="muted">${money(cr.tot)} sin IVA · Plazo ${esc(cronoPlazo(c))}</div></div>
+    <div class="actions"><button class="btn" data-c="${on(()=>printCrono(p))}">Imprimir / PDF</button></div></div>
+  <div class="panel"><div class="form">
+    <div class="field"><label for="cr-n">Número de periodos</label><input id="cr-n" class="in" inputmode="numeric" value="${n}" data-v="${setC('n',1)}"></div>
+    <div class="field"><label for="cr-d">Duración de cada periodo</label><input id="cr-d" class="in" inputmode="decimal" value="${fm(N(c.dur),0)}" data-v="${setC('dur',1)}"></div>
+    <div class="field"><label for="cr-u">Unidad</label><select id="cr-u" class="in" data-v="${setC('unidad')}">${['días','semanas','meses'].map(u=>`<option${u===c.unidad?' selected':''}>${u}</option>`).join('')}</select></div>
+    <div class="field"><label for="cr-p">Plazo total (texto impreso)</label><input id="cr-p" class="in" value="${esc(c.plazo||'')}" placeholder="${esc(cronoPlazo({...c,plazo:''}))}" data-v="${setC('plazo')}"></div>
+  </div>
+  <div class="actions" style="padding:0 16px 16px">
+    <button class="btn" data-c="${on(()=>{cr.rows.forEach(r=>{if(!r.isG&&!r.pc.some(x=>x))c.pct[r.i.id]=evenSplit(n,0,n-1)});save();render();toast('Rubros sin programar repartidos en todo el plazo')})}">Repartir los vacíos en todo el plazo</button>
+    <button class="btn" data-c="${on(()=>{const items=cr.rows.filter(r=>!r.isG),m=items.length;items.forEach((r,i)=>{const x=Math.min(n-1,Math.floor(i*n/m)),y=Math.max(x,Math.min(n-1,Math.ceil((i+1)*n/m)-1));c.pct[r.i.id]=evenSplit(n,x,y)});save();render();toast('Rubros programados en secuencia')})}">Programar en secuencia</button>
+    <button class="btn danger" data-c="${on(()=>ask('¿Vaciar todo el cronograma?','Vaciar',()=>{c.pct={};save();render()}))}">Vaciar</button>
+  </div></div>
+  ${cr.incompletos?`<div class="banner">${cr.incompletos} rubro${cr.incompletos>1?'s':''} no suma${cr.incompletos>1?'n':''} 100 %. Toca la descripción de un rubro para repartirlo entre periodos, o escribe el % en cada periodo.</div>`:''}
+  <div class="panel"><div class="legend"><span><i style="width:12px;height:12px;border-radius:3px;background:var(--c2)"></i>Avance del periodo</span><span><i style="width:18px;height:2px;background:var(--c1)"></i>Avance acumulado</span></div>
+    <div class="chart-wrap" id="curve">${curveSVG(cr)}<div class="tip" id="tip" hidden></div></div></div>
+  <div class="panel"><div class="tbl"><table class="t cr"><thead><tr><th>Código</th><th>Descripción</th><th class="num">Total</th>${head}<th class="num">Suma</th></tr></thead>
+    <tbody>${rows||`<tr><td colspan="${n+4}" class="empty">Agrega rubros al presupuesto para programarlos.</td></tr>`}</tbody>
+    <tfoot>${foot('Inversión del periodo',cr.per,v=>fm(v))}${foot('Avance del periodo (%)',cr.av,v=>fm(v,3))}${foot('Inversión acumulada',cr.acum,v=>fm(v))}${foot('Avance acumulado (%)',cr.avAcum,v=>fm(v,3))}</tfoot></table></div></div>
+  <p class="note">Escribe el porcentaje de cada rubro que se ejecuta en cada periodo; debajo aparece su valor. Los totales no incluyen IVA, como en PUNIS.</p>`;
+}
+/* tooltip de la curva */
+document.addEventListener('pointermove',e=>{
+  const t=document.getElementById('tip');if(!t)return;const r=e.target.closest&&e.target.closest('#curve [data-k]');
+  if(!r){t.hidden=true;return}
+  const p=byId('presupuestos',st.presId);if(!p)return;const cr=calcCrono(p),k=+r.dataset.k,box=document.getElementById('curve').getBoundingClientRect();
+  t.innerHTML=`<b>Periodo ${k+1}</b><br>Inversión ${money(cr.per[k])}<br>Avance ${fm(cr.av[k],3)} %<br>Acumulado ${fm(cr.avAcum[k],3)} %`;
+  t.style.left=(e.clientX-box.left)+'px';t.style.top=(e.clientY-box.top)+'px';t.hidden=false;
+});
 function newRubroObj(desc){return {id:uid(),cod:nextCode('rubros','R'),desc:desc||'Nuevo rubro',unidad:'u',rend:1,eq:[],mo:[],mat:[],tr:[],esp:''}}
 function viewRubroList(){
   const q=st.qR.toLowerCase();
@@ -739,6 +839,18 @@ function printFP(p){
   ${f.cuad.map(x=>`<tr><td>${esc(x.sim)}</td><td>${esc(x.desc)}</td><td>${esc(x.cat)}</td><td class="num">${fm(x.cost)}</td><td class="num">${fm(x.srh)}</td><td class="num">${fm(x.horas)}</td><td class="num">${x.coef.toFixed(3)}</td></tr>`).join('')}
   <tr class="sub"><td></td><td colspan="2">Total</td><td class="num">${fm(f.cuadCost)}</td><td></td><td class="num">${fm(f.horas)}</td><td class="num">1.000</td></tr></tbody></table>
   ${signHTML()}</div>`);
+}
+function printCrono(p){
+  const cr=calcCrono(p);if(!cr.rows.length){toast('El presupuesto no tiene rubros.');return}
+  const n=cr.n,c=cr.c;
+  const rows=cr.rows.map(r=>r.isG?`<tr class="g"><td></td><td colspan="4">${esc(r.i.grupo)}</td>${r.per.map(v=>`<td class="num">${v?fm(v):''}</td>`).join('')}</tr>`
+    :`<tr><td>${esc(r.r?r.r.cod:'')}</td><td>${esc(r.r?r.r.desc:'')}</td><td class="num">${fq(N(r.i.cant))}</td><td class="num">${fm(r.pu)}</td><td class="num">${fm(r.tot)}</td>${r.pc.map((x,k)=>`<td class="num">${x?fm(r.vals[k])+'<br><small>'+fm(x)+' %</small>':''}</td>`).join('')}</tr>`).join('');
+  const f=(l,a,fn)=>`<tr class="sub"><td></td><td colspan="3">${l}</td><td class="num">${l.startsWith('Inversión del')?fm(cr.tot):''}</td>${a.map(v=>`<td class="num">${fn(v)}</td>`).join('')}</tr>`;
+  doPrint(`<div class="pg">${headHTML('Cronograma valorado de trabajos',p)}
+  <table class="p"><thead><tr><th>Código</th><th>Descripción</th><th class="num">Cantidad</th><th class="num">P. unitario</th><th class="num">Total</th>${Array.from({length:n},(_,k)=>`<th class="num">${k+1}<br>${fm(N(c.dur),0)} ${esc(c.unidad)}</th>`).join('')}</tr></thead>
+  <tbody>${rows}${f('Inversión del periodo',cr.per,v=>fm(v))}${f('Avance del periodo (%)',cr.av,v=>fm(v,3))}${f('Inversión acumulada',cr.acum,v=>fm(v))}${f('Avance acumulado (%)',cr.avAcum,v=>fm(v,3))}</tbody></table>
+  <div class="pnote"><b>Plazo total:</b> ${esc(cronoPlazo(c))}</div>
+  <div style="margin-top:10px">${curveSVG(cr,true)}</div>${signHTML()}</div>`);
 }
 function printPres(p){
   const c=calcPres(p);
