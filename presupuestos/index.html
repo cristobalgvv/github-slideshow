@@ -435,7 +435,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.matches('input.cell,input.in')){e.target.blur()}
   if(e.key==='Escape'&&!modal.hidden)closeModal();
 });
-document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;st.tab=b.dataset.tab;st.presId=null;st.sub=null;st.rubroId=null;st.from=null;render();window.scrollTo(0,0)});
+document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;st.tab=b.dataset.tab;st.presId=null;st.sub=null;st.cmo=false;st.rubroId=null;st.from=null;render();window.scrollTo(0,0)});
 
 let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
 function change(fn){return v=>{fn(v);save();render()}}
@@ -479,7 +479,7 @@ function render(){
   let h='';
   if(st.tab==='pres')h=st.presId?(st.sub==='fp'?viewFP():st.sub==='crono'?viewCrono():st.sub==='ins'?viewInsP():st.sub==='vae'?viewVAE():viewPres()):viewPresList();
   else if(st.tab==='rubros')h=st.rubroId?viewRubro():viewRubroList();
-  else if(st.tab==='insumos')h=viewInsumos();
+  else if(st.tab==='insumos')h=st.cmo?viewCMO():viewInsumos();
   else if(st.tab==='herr')h=viewHerr();
   else h=viewAjustes();
   main.innerHTML=`<div class="wrap">${!storageOK?'<div class="banner">Este navegador no permite guardar datos aquí. Usa <b>Ajustes → Exportar respaldo</b> antes de cerrar.</div>':''}${h}</div>`;
@@ -1034,6 +1034,54 @@ async function importPunisZip(file){
       <div class="sheet-f"><button class="btn" data-c="${on(closeModal)}">Cancelar</button><button class="btn primary" data-c="${on(async()=>{if(!sel.size)return;closeModal();let n=0;for(const i of sel){toast('Importando «'+(cands[i][0].split('/').pop())+'»…');const r=await go(cands[i]);if(r)n++}render();toast(n+' carpeta'+(n===1?'':'s')+' importada'+(n===1?'':'s'))})}">Importar seleccionadas</button></div></div>`);
   }catch(e){toast('No se pudo leer el .zip: '+(e.message||e))}
 }
+/* ---------- cuadro auxiliar de costos de mano de obra (hoja «30. MOBRA» de PUNIS) ---------- */
+const CMO_CATS=['EO E2','EO D2','EO C1','EO C2','EO B3','EO B1','OP C1','OP C2','OP C3','MM C1','MM C3','ST D2','CH C1','CH C2','CH C3'];
+function cmoCfg(){const S=db.settings;if(!S.cmo)S.cmo={sbu:482,ap:12.15,fsr:1.5517,cats:{}};return S.cmo}
+const catKey=c=>String(c||'').trim().toUpperCase().replace(/\s+/g,' ');
+function cmoCats(){const c=cmoCfg(),set=new Set([...CMO_CATS,...Object.keys(c.cats)]);db.manoObra.forEach(m=>{const k=catKey(m.cat);if(k)set.add(k)});return [...set]}
+function cmoCalc(cat){
+  const c=cmoCfg(),e=c.cats[cat]||{},M=N(e.m);if(!M)return null;
+  const diario=r2(M/30),anual=r2(M*12),d13=M,d14=N(c.sbu),ap=r2(M*N(c.ap)/100*12),fr=d13,otros=N(e.o);
+  const ta=r2(M*12+d13+d14+ap+fr+otros),tm=r2(ta/12),mr=r2(tm*N(c.fsr)),fsr=Math.round(mr/M*1000)/1000,ch=r2(mr/30/8);
+  return {M,diario,anual,d13,d14,ap,fr,otros,ta,tm,fsr,mr,ch};
+}
+function viewCMO(){
+  const c=cmoCfg(),cats=cmoCats(),setC=k=>on(change(v=>{c[k]=N(v)}));
+  const rows=cats.map(k=>{const x=cmoCalc(k),its=db.manoObra.filter(m=>catKey(m.cat)===k),act=[...new Set(its.map(m=>N(m.precio)))];
+    const diff=x&&act.length&&act.some(a=>Math.abs(a-x.ch)>0.004);
+    return `<tr><td><b>${esc(k)}</b></td>
+      <td style="width:110px"><input class="cell n" inputmode="decimal" aria-label="Mensual nominal ${esc(k)}" value="${c.cats[k]&&N(c.cats[k].m)?fm(N(c.cats[k].m)):''}" placeholder="—" data-v="${on(change(v=>{c.cats[k]=c.cats[k]||{};c.cats[k].m=N(v)}))}"></td>
+      ${x?`<td class="num">${fm(x.diario)}</td><td class="num">${fm(x.anual)}</td><td class="num">${fm(x.d13)}</td><td class="num">${fm(x.d14)}</td><td class="num">${fm(x.ap)}</td><td class="num">${fm(x.fr)}</td>`:'<td colspan="6" class="muted">Escribe el sueldo mensual nominal</td>'}
+      <td style="width:90px"><input class="cell n" inputmode="decimal" aria-label="Otros ${esc(k)}" value="${c.cats[k]&&N(c.cats[k].o)?fm(N(c.cats[k].o)):''}" placeholder="0" data-v="${on(change(v=>{c.cats[k]=c.cats[k]||{};c.cats[k].o=N(v)}))}"></td>
+      ${x?`<td class="num">${fm(x.ta)}</td><td class="num">${fm(x.tm)}</td><td class="num">${fm(x.fsr,3)}</td><td class="num">${fm(x.mr)}</td><td class="num"><b>${fm(x.ch)}</b></td>`:'<td colspan="5"></td>'}
+      <td class="num">${its.length?act.map(a=>fm(a)).join(' / ')+` <span class="muted">(${its.length})</span>`:'<span class="muted">—</span>'}${diff?' <span class="pill warn">difiere</span>':''}</td></tr>`}).join('');
+  const listos=cats.filter(k=>cmoCalc(k)),afect=db.manoObra.filter(m=>{const x=cmoCalc(catKey(m.cat));return x&&Math.abs(N(m.precio)-x.ch)>0.004});
+  return `<div><button class="back" data-c="${on(()=>{st.cmo=false;render()})}">‹ Insumos</button></div>
+  <div class="bar"><div class="grow"><h1>Costos de mano de obra</h1><div class="muted">Cuadro auxiliar: del sueldo mensual al costo horario, como la hoja «30. MOBRA» de PUNIS</div></div>
+    <div class="actions"><button class="btn" data-c="${on(printCMO)}">Imprimir / PDF</button></div></div>
+  <div class="panel"><div class="form">
+    <div class="field"><label for="cm-s">Salario básico unificado (décimo cuarto)</label><input id="cm-s" class="in" inputmode="decimal" value="${fm(N(c.sbu))}" data-v="${setC('sbu')}"></div>
+    <div class="field"><label for="cm-a">Aporte patronal %</label><input id="cm-a" class="in" inputmode="decimal" value="${fm(N(c.ap))}" data-v="${setC('ap')}"></div>
+    <div class="field"><label for="cm-f">Factor días pagados / días trabajados</label><input id="cm-f" class="in" inputmode="decimal" value="${fm(N(c.fsr),4)}" data-v="${setC('fsr')}"></div>
+    <div class="field"><label for="cm-n">Agregar categoría</label><div class="combo"><input id="cm-n" class="in" placeholder="Ej. EO C3"><button class="btn" data-c="${on(()=>{const v=catKey(document.getElementById('cm-n').value);if(!v)return;c.cats[v]=c.cats[v]||{};save();render()})}">Agregar</button></div></div>
+  </div></div>
+  <div class="panel"><div class="tbl"><table class="t"><thead><tr><th>Categoría</th><th class="num">Mensual nominal</th><th class="num">Diario</th><th class="num">Anual nominal</th><th class="num">13.er sueldo</th><th class="num">14.º sueldo</th><th class="num">Aporte patronal</th><th class="num">Fondo de reserva</th><th class="num">Otros</th><th class="num">Total anual</th><th class="num">Total mensual</th><th class="num">FSR</th><th class="num">Mensual real</th><th class="num">Costo horario</th><th class="num">Hoy en insumos</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>
+    <div class="actions" style="padding:12px 16px 16px"><span class="muted" style="align-self:center">${listos.length} categoría${listos.length===1?'':'s'} calculada${listos.length===1?'':'s'} · ${afect.length} insumo${afect.length===1?'':'s'} de mano de obra con otro costo</span>
+      <button class="btn primary" data-c="${on(()=>{if(!afect.length){toast('Los costos horarios de tus insumos ya coinciden con el cuadro.');return}
+        ask('¿Actualizar el costo horario de '+afect.length+' insumos de mano de obra según el cuadro? Se recalculan rubros y presupuestos.','Actualizar',()=>{snap('Costo horario de mano de obra en '+afect.length+' insumos',afect.map(m=>['manoObra',m]));afect.forEach(m=>m.precio=cmoCalc(catKey(m.cat)).ch);save();render();toast('Costos horarios actualizados. Puedes deshacerlo en Herramientas.')},false)})}">Actualizar insumos de mano de obra</button></div></div>
+  <p class="note">Fórmulas de PUNIS: diario = mensual ÷ 30; anual = mensual × 12; 13.er sueldo y fondo de reserva = un sueldo mensual; 14.º = salario básico unificado; aporte patronal = mensual × ${fm(N(c.ap))} % × 12; total mensual = total anual ÷ 12; mensual real = total mensual × ${fm(N(c.fsr),4)}; FSR = mensual real ÷ mensual nominal; costo horario = mensual real ÷ 30 ÷ 8. Toma los sueldos de la tabla de salarios mínimos por ley de la Contraloría y confirma el salario básico unificado vigente.</p>`;
+}
+function printCMO(){
+  const cats=cmoCats().filter(k=>cmoCalc(k));if(!cats.length){toast('Escribe al menos un sueldo mensual.');return}
+  const L=[['Diario unificado nominal (1)','diario'],['Mensual nominal (2)','M'],['Anual nominal','anual'],['13er sueldo','d13'],['14to sueldo','d14'],['Aporte patronal (3)','ap'],['Fondo de reserva','fr'],['Otros código de trabajo (4)','otros'],['Total anual','ta'],['Total mensual','tm'],['Factor de salario real','fsr'],['Mensual real','mr'],['Costo horario','ch']];
+  const chunks=[];for(let i=0;i<cats.length;i+=8)chunks.push(cats.slice(i,i+8));
+  doPrint(`<div class="pg">${headHTML('Cuadro auxiliar de costos de mano de obra',null)}
+  ${chunks.map(ch=>`<table class="p"><thead><tr><th>Categoría / cargo</th>${ch.map(k=>`<th class="num">${esc(k)}</th>`).join('')}</tr></thead><tbody>
+    ${L.map(([l,k])=>`<tr${k==='ch'||k==='ta'?' class="sub"':''}><td>${l}</td>${ch.map(c=>{const x=cmoCalc(c);return `<td class="num">${fm(x[k],k==='fsr'?3:2)}</td>`}).join('')}</tr>`).join('')}</tbody></table>`).join('')}
+  <div class="pnote">Notas: (1) El salario unificado será mayor o igual que el mínimo legal. (2) Se tomarán meses de treinta días. (3) El aporte patronal (${fm(N(cmoCfg().ap))} %) incluye IECE, SECAP, etc. (4) Detallar los conceptos. FSR: factor de salario real = días pagados / días trabajados.</div>
+  ${signHTML()}</div>`,{landscape:true});
+}
 function newRubroObj(desc){return {id:uid(),cod:nextCode('rubros','R'),desc:desc||'Nuevo rubro',unidad:'u',rend:1,eq:[],mo:[],mat:[],tr:[],esp:''}}
 function viewRubroList(){
   const q=st.qR.toLowerCase();
@@ -1133,7 +1181,7 @@ function viewInsumos(){
   <datalist id="units2">${['u','m','m2','m3','kg','lb','qq','saco','galón','litro','m3-km','km','viaje','global','rollo','plancha','par'].map(u=>`<option value="${u}">`).join('')}</datalist>
   <div class="panel"><div class="tbl"><table class="t"><thead><tr><th>Código</th><th>Descripción</th>${col==='manoObra'?'<th>Categoría</th>':''}<th>Unidad</th><th class="num">${esc(T.precio)}</th>${col==='materiales'?'<th class="num">Transp. $/u</th>':''}<th>CPC</th><th class="num">VAE %</th><th class="num">Uso</th><th></th></tr></thead>
   <tbody>${rows||`<tr><td colspan="8" class="empty">Sin ${esc(T.label.toLowerCase())}.</td></tr>`}</tbody></table></div>${all.length>list.length?`<div class="empty">Se muestran ${list.length} de ${all.length}. Usa el buscador para ver el resto.</div>`:''}</div>
-  ${col==='manoObra'?'<p class="note">Los jornales son costo por hora. Actualízalos con la tabla salarial vigente de la Contraloría.</p>':''}${col==='materiales'?'<p class="note">Transp. $/u es la tarifa de transporte por unidad del material. Se suma sola en la sección Transporte de cada rubro que use ese material.</p>':''}`;
+  ${col==='manoObra'?`<div class="banner">Los jornales son costo por hora. Calcúlalos desde los sueldos de la tabla de la Contraloría en el <a class="link" data-c="${on(()=>{st.cmo=true;render();scrollTo(0,0)})}">cuadro auxiliar de costos de mano de obra</a>.</div>`:''}${col==='materiales'?'<p class="note">Transp. $/u es la tarifa de transporte por unidad del material. Se suma sola en la sección Transporte de cada rubro que use ese material.</p>':''}`;
 }
 
 function viewAjustes(){
