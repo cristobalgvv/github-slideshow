@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Presupuestos">
+<meta name="theme-color" content="#1e5a85">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<!--APP-START-->
+<title>Presupuestos de Obra</title>
+<style>
+/* Layout: barra lateral fija en iPad (barra inferior en iPhone) + área de trabajo con tablas tipo planilla de obra */
+:root{
+  --bg:#eceeec; --surface:#ffffff; --sunken:#f5f6f4; --ink:#1b2326; --muted:#5b6669; --line:#d3d8d6;
+  --accent:#1e5a85; --accent-soft:#e1ebf3; --accent-ink:#ffffff; --total:#8a5200; --danger:#b3261e; --ok:#2e6b3a;
+  --f-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
+  --f-code:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111618; --surface:#1a2124; --sunken:#151b1d; --ink:#e5eae9; --muted:#97a3a5; --line:#2d373a;
+  --accent:#72b2e2; --accent-soft:#1d3141; --accent-ink:#0a1824; --total:#f0b45c; --danger:#ff8a80; --ok:#8fd19e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111618; --surface:#1a2124; --sunken:#151b1d; --ink:#e5eae9; --muted:#97a3a5; --line:#2d373a;
+  --accent:#72b2e2; --accent-soft:#1d3141; --accent-ink:#0a1824; --total:#f0b45c; --danger:#ff8a80; --ok:#8fd19e; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-ui);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:1.55rem;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.1rem;font-weight:650}
+h3{font-size:.78rem;font-weight:650;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.code{font-family:var(--f-code);font-size:.85em;color:var(--muted)}
+.muted{color:var(--muted)}
+
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh;background:linear-gradient(to right,var(--surface) 235px,var(--line) 235px 236px,transparent 236px)}
+.nav{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px;background:var(--surface);border-right:1px solid var(--line);
+  padding:calc(18px + env(safe-area-inset-top,0px)) 12px 18px max(12px,env(safe-area-inset-left,0px))}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
+.brand-mark{width:34px;height:34px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink)}
+.brand b{display:block;font-family:var(--f-display);font-size:1rem}
+.brand small{color:var(--muted);font-size:.75rem}
+.tab{display:flex;align-items:center;gap:12px;border:0;background:none;padding:11px 12px;border-radius:9px;cursor:pointer;text-align:left;font-weight:550;color:var(--muted)}
+.tab svg{width:21px;height:21px;flex:none}
+.tab[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.tab:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,.row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{min-width:0;padding-block:calc(22px + env(safe-area-inset-top,0px)) 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+@media (min-width:820px){main{padding-left:28px;padding-right:max(28px,env(safe-area-inset-right,0px))}}
+@media (max-width:819px){
+  .app{grid-template-columns:minmax(0,1fr);background:none}
+  .nav{position:fixed;z-index:20;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;justify-content:space-around;border-right:0;border-top:1px solid var(--line);
+    padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+  .brand{display:none}
+  .tab{flex-direction:column;gap:3px;padding:6px 4px;font-size:.7rem;flex:1;align-items:center;text-align:center}
+  main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+}
+
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.bar .grow{flex:1 1 220px;min-width:0}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:9px 14px;cursor:pointer;font-weight:550;min-height:40px;white-space:nowrap}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--danger)}
+.btn.small{padding:5px 10px;min-height:32px;font-size:.85rem}
+.icon-btn{border:0;background:none;padding:6px 8px;border-radius:7px;cursor:pointer;color:var(--muted);min-width:34px;min-height:34px}
+.icon-btn:hover{background:var(--sunken)}
+.icon-btn.del:hover{color:var(--danger)}
+.back{border:0;background:none;color:var(--accent);font-weight:600;padding:4px 0;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.panel-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 14px;padding:16px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field.wide{grid-column:1/-1}
+.field label{font-size:.75rem;font-weight:600;color:var(--muted);letter-spacing:.02em}
+input.in,select.in,textarea.in{width:100%;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--sunken);min-width:0}
+input.in:focus,select.in:focus{background:var(--surface);border-color:var(--accent);outline:none}
+input.cell{width:100%;min-width:64px;font-size:16px;padding:6px 8px;border:1px solid transparent;border-radius:6px;background:transparent}
+input.cell:hover{border-color:var(--line)}
+input.cell:focus{border-color:var(--accent);background:var(--surface);outline:none}
+input.cell.n{text-align:right;font-variant-numeric:tabular-nums}
+.search{position:relative;flex:1 1 240px;min-width:0}
+.search input{padding-left:36px}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted)}
+
+.tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.t{width:100%;border-collapse:collapse;font-size:.9rem}
+table.t th{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:650;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);background:var(--sunken);white-space:nowrap}
+table.t th.num{text-align:right}
+table.t td{padding:5px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.t tr:last-child td{border-bottom:0}
+table.t td.desc{min-width:220px}
+table.t tr.group td{background:var(--accent-soft);font-weight:650;padding-block:7px}
+table.t tr.group input.cell{font-weight:650}
+table.t tfoot td{font-weight:650;background:var(--sunken)}
+.link{color:inherit;text-decoration:none;cursor:pointer;border-bottom:1px dotted var(--muted)}
+.empty{padding:22px 16px;color:var(--muted);text-align:center}
+
+.list{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;text-align:left;width:100%}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--sunken)}
+.row .t1{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.row .t2{font-size:.82rem;color:var(--muted)}
+.row .amt{font-weight:650;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:.7rem;font-weight:650;padding:2px 8px;border-radius:99px;background:var(--sunken);color:var(--muted);border:1px solid var(--line);letter-spacing:.02em}
+.pill.ex{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--sunken);padding:4px;border-radius:10px;border:1px solid var(--line)}
+.seg button{border:0;background:none;padding:7px 12px;border-radius:7px;font-weight:600;color:var(--muted);cursor:pointer;flex:1 1 auto}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+
+.totals{display:grid;grid-template-columns:auto auto;justify-content:end;gap:6px 28px;padding:14px 16px;border-top:1px solid var(--line)}
+.totals .k{color:var(--muted)}
+.totals .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.totals .grand{font-size:1.25rem;color:var(--total);font-weight:750}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line);border-radius:0 0 var(--r) var(--r);overflow:hidden}
+.kpi{background:var(--surface);padding:12px 16px}
+.kpi span{display:block;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.kpi b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.kpi.main b{color:var(--total);font-size:1.35rem}
+.note{font-size:.82rem;color:var(--muted);padding:0 2px}
+.banner{background:var(--accent-soft);color:var(--ink);padding:10px 14px;border-radius:var(--r);font-size:.88rem}
+
+.modal{position:fixed;inset:0;z-index:50;background:rgba(10,16,18,.45);display:flex;align-items:flex-end;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(0px,env(safe-area-inset-right,0px)) 0 max(0px,env(safe-area-inset-left,0px))}
+.sheet{background:var(--surface);width:100%;max-width:640px;max-height:86vh;display:flex;flex-direction:column;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+@media (min-width:820px){.modal{align-items:center}.sheet{border-radius:16px;max-height:78vh;padding-bottom:0}}
+.sheet-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sheet-b{overflow:auto;-webkit-overflow-scrolling:touch}
+.sheet-f{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.toast{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:550;max-width:calc(100% - 32px)}
+@media (min-width:820px){.toast{bottom:28px}}
+#print{display:none}
+
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  body{background:#fff;color:#000;font-size:10pt}
+  .app,.modal,.toast{display:none!important}
+  #print{display:block}
+  .pg{page-break-after:always}
+  .pg:last-child{page-break-after:auto}
+  .ph{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}
+  .ph h1{font-size:14pt}
+  .ph small{display:block;color:#333}
+  .pm{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:2px 10px;margin-bottom:10px;font-size:9pt}
+  .pm b{font-weight:700}
+  table.p{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:8.5pt}
+  table.p th,table.p td{border:1px solid #777;padding:3px 5px}
+  table.p th{background:#e9e9e9;text-align:left}
+  table.p td.num,table.p th.num{text-align:right;font-variant-numeric:tabular-nums}
+  table.p tr.g td{background:#f1f1f1;font-weight:700}
+  table.p .sub td{font-weight:700}
+  .ptot{margin-left:auto;width:50%;border-collapse:collapse;font-size:9.5pt}
+  .ptot td{padding:3px 6px;border:1px solid #777}
+  .sign{display:flex;justify-content:space-around;margin-top:46px;font-size:9pt;text-align:center}
+  .sign div{border-top:1px solid #000;padding-top:4px;min-width:200px}
+  .pnote{font-size:8pt;color:#333;margin-top:6px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="nav" id="nav" aria-label="Secciones">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg></div>
+      <div><b>Presupuestos</b><small>APU y obra civil</small></div>
+    </div>
+    <button class="tab" data-tab="pres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>Presupuestos</button>
+    <button class="tab" data-tab="rubros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h3M14 15h2M8 18h3M14 18h2"/></svg>Rubros (APU)</button>
+    <button class="tab" data-tab="insumos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg>Insumos</button>
+    <button class="tab" data-tab="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
+  </nav>
+  <main id="main"></main>
+</div>
+<div class="modal" id="modal" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div id="print"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+(function(){
+'use strict';
+const KEY='presupuestos-obra-v1';
+const SEC={eq:'equipos',mo:'manoObra',mat:'materiales',tr:'transporte'};
+const TIPO={
+  equipos:{label:'Equipos',sing:'equipo',pre:'EQ',precio:'Tarifa $/h',fixedUnit:'hora'},
+  manoObra:{label:'Mano de obra',sing:'mano de obra',pre:'MO',precio:'Jornal $/h',fixedUnit:'hora'},
+  materiales:{label:'Materiales',sing:'material',pre:'MA',precio:'Precio unit. $'},
+  transporte:{label:'Transporte',sing:'transporte',pre:'TR',precio:'Tarifa $'}
+};
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=v=>{if(typeof v==='number')return isFinite(v)?v:0;let s=String(v??'').trim().replace(/\s/g,'');if(s.includes(',')&&s.includes('.'))s=s.replace(/\./g,'');s=s.replace(',','.');const x=parseFloat(s);return isFinite(x)?x:0};
+const r2=v=>Math.round((v+Number.EPSILON)*100)/100;
+const nf={};const fm=(v,d=2)=>(nf[d]||(nf[d]=new Intl.NumberFormat('es-EC',{minimumFractionDigits:d,maximumFractionDigits:d}))).format(v||0);
+const fq=v=>fm(v,(Math.abs(v%1)>0&&String(v).split('.')[1]?.length>2)?4:2);
+const money=v=>'$ '+fm(v);
+const today=()=>new Date().toISOString().slice(0,10);
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+
+/* ---------- datos de ejemplo ---------- */
+function seed(){
+  const I=(t,cod,desc,unidad,precio,x={})=>({id:uid(),cod,desc,unidad,precio,...x});
+  const eq=[I('eq','EQ-01','Concretera 1 saco','hora',5.00),I('eq','EQ-02','Vibrador de hormigón','hora',3.75),I('eq','EQ-03','Andamio metálico (cuerpo)','hora',0.25),I('eq','EQ-04','Cortadora/dobladora de hierro','hora',1.00)];
+  const mo=[I('mo','MO-01','Peón','hora',4.29,{cat:'E2'}),I('mo','MO-02','Albañil','hora',4.34,{cat:'D2'}),I('mo','MO-03','Fierrero','hora',4.34,{cat:'D2'}),I('mo','MO-04','Pintor','hora',4.34,{cat:'D2'}),I('mo','MO-05','Maestro mayor de ejecución de obras civiles','hora',4.82,{cat:'C1'})];
+  const ma=[I('m','MA-01','Cemento portland tipo GU (saco 50 kg)','saco',8.20),I('m','MA-02','Arena fina','m3',18.00),I('m','MA-03','Ripio triturado','m3',20.00),I('m','MA-04','Agua','m3',1.20),I('m','MA-05','Acero de refuerzo fy=4200 kg/cm²','kg',1.35),I('m','MA-06','Alambre galvanizado #18','kg',2.50),I('m','MA-07','Bloque de hormigón 15×20×40 cm','u',0.45),I('m','MA-08','Pintura látex interior','galón',18.00),I('m','MA-09','Empaste para interiores','kg',0.90)];
+  const tr=[I('t','TR-01','Transporte de material pétreo','m3-km',0.35)];
+  const L=(arr,i,c)=>({ref:arr[i].id,cant:c});
+  const R=(cod,desc,unidad,rend,o)=>({id:uid(),cod,desc,unidad,rend,eq:o.eq||[],mo:o.mo||[],mat:o.mat||[],tr:o.tr||[],esp:o.esp||''});
+  const rub=[
+    R('R-001','Excavación manual en suelo sin clasificar, h=0–2 m','m3',2.00,{mo:[L(mo,0,2),L(mo,4,0.1)]}),
+    R('R-002',"Hormigón simple f'c=210 kg/cm² (incluye vibrado)",'m3',1.00,{eq:[L(eq,0,1),L(eq,1,1)],mo:[L(mo,0,8),L(mo,1,2),L(mo,4,0.5)],mat:[L(ma,0,7.21),L(ma,1,0.65),L(ma,2,0.95),L(ma,3,0.22)],tr:[L(tr,0,16)]}),
+    R('R-003','Acero de refuerzo fy=4200 kg/cm² (corte, doblado y colocación)','kg',0.04,{eq:[L(eq,3,1)],mo:[L(mo,2,1),L(mo,0,1),L(mo,4,0.1)],mat:[L(ma,4,1.05),L(ma,5,0.05)]}),
+    R('R-004','Mampostería de bloque e=15 cm, mortero 1:6','m2',0.80,{eq:[L(eq,2,1)],mo:[L(mo,1,1),L(mo,0,1),L(mo,4,0.1)],mat:[L(ma,6,12.5),L(ma,0,0.15),L(ma,1,0.02),L(ma,3,0.01)]}),
+    R('R-005','Enlucido vertical paleteado fino, mortero 1:4','m2',0.60,{eq:[L(eq,2,1)],mo:[L(mo,1,1),L(mo,0,1),L(mo,4,0.1)],mat:[L(ma,0,0.18),L(ma,1,0.025),L(ma,3,0.01)]}),
+    R('R-006','Pintura látex interior, 2 manos, incluye empaste','m2',0.25,{mo:[L(mo,3,1),L(mo,0,0.5),L(mo,4,0.05)],mat:[L(ma,7,0.06),L(ma,8,0.35)]})
+  ];
+  const it=(i,c)=>({id:uid(),rubroId:rub[i].id,cant:c});
+  const g=t=>({id:uid(),grupo:t});
+  const pres=[{id:uid(),ejemplo:true,nombre:'Vivienda unifamiliar 80 m² (ejemplo)',cliente:'Cliente de ejemplo',ubicacion:'Quito, Pichincha',fecha:today(),indirectos:null,iva:null,
+    items:[g('Movimiento de tierras'),it(0,24),g('Estructura'),it(1,18.5),it(2,1450),g('Mampostería y acabados'),it(3,180),it(4,360),it(5,360)]}];
+  return {v:1,settings:{empresa:'',responsable:'',ciudad:'',iva:15,indirectos:20,herramienta:5},equipos:eq,manoObra:mo,materiales:ma,transporte:tr,rubros:rub,presupuestos:pres};
+}
+
+/* ---------- almacenamiento ---------- */
+let storageOK=true;
+function load(){
+  try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&d.rubros)return d}}catch(e){storageOK=false}
+  return seed();
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(db));storageOK=true}catch(e){if(storageOK)toast('No se pudo guardar en este dispositivo. Exporta un respaldo.');storageOK=false}
+}
+let db=load();
+save();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+/* ---------- cálculos ---------- */
+const byId=(col,id)=>db[col].find(x=>x.id===id);
+function calcRubro(r,ind){
+  const S=db.settings,R=N(r.rend);if(ind==null)ind=S.indirectos;
+  const o={};
+  for(const s of ['eq','mo','mat','tr']){
+    o[s]=(r[s]||[]).map(l=>{const it=byId(SEC[s],l.ref);const A=N(l.cant),B=it?N(it.precio):0,C=A*B;const D=(s==='eq'||s==='mo')?C*R:C;return {l,it,A,B,C,D}});
+  }
+  const sum=a=>a.reduce((t,x)=>t+x.D,0);
+  o.moT=sum(o.mo);o.herrP=N(S.herramienta);o.herr=o.moT*o.herrP/100;o.eqT=sum(o.eq)+o.herr;o.matT=sum(o.mat);o.trT=sum(o.tr);
+  o.cd=o.eqT+o.moT+o.matT+o.trT;o.indP=N(ind);o.ind=o.cd*o.indP/100;o.total=o.cd+o.ind;o.pu=r2(o.total);
+  return o;
+}
+const presInd=p=>p.indirectos==null||p.indirectos===''?N(db.settings.indirectos):N(p.indirectos);
+const presIva=p=>p.iva==null||p.iva===''?N(db.settings.iva):N(p.iva);
+function calcPres(p){
+  const ind=presInd(p);let sub=0,cur=null,n=0;const rows=[];const cache={};
+  for(const i of p.items){
+    if(i.grupo!==undefined){cur={i,isG:true,tot:0};rows.push(cur);continue}
+    const r=byId('rubros',i.rubroId);
+    const pu=r?(cache[r.id]??(cache[r.id]=calcRubro(r,ind).pu)):0;
+    const tot=r2(N(i.cant)*pu);sub+=tot;if(cur)cur.tot+=tot;n++;
+    rows.push({i,r,pu,tot,n});
+  }
+  sub=r2(sub);const ivaP=presIva(p);const iva=r2(sub*ivaP/100);
+  return {rows,sub,ivaP,iva,total:r2(sub+iva),ind};
+}
+const rubroUse=id=>db.presupuestos.filter(p=>p.items.some(i=>i.rubroId===id));
+const insUse=(col,id)=>{const s=Object.keys(SEC).find(k=>SEC[k]===col);return db.rubros.filter(r=>(r[s]||[]).some(l=>l.ref===id))};
+function nextCode(col,pre){let m=0;for(const x of db[col]){const k=parseInt(String(x.cod||'').replace(/\D/g,''),10);if(k>m)m=k}return pre+'-'+String(m+1).padStart(col==='rubros'?3:2,'0')}
+
+/* ---------- estado y eventos ---------- */
+const st={tab:'pres',presId:null,rubroId:null,from:null,insTipo:'materiales',qR:'',qI:'',qP:''};
+let H=new Map(),hc=0;
+const on=fn=>{const k=String(++hc);H.set(k,fn);return k};
+const main=document.getElementById('main'),modal=document.getElementById('modal');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&H.has(b.dataset.c)){e.preventDefault();H.get(b.dataset.c)(e,b)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.v&&H.has(t.dataset.v))H.get(t.dataset.v)(t.value,t)});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.i&&H.has(t.dataset.i))H.get(t.dataset.i)(t.value,t)});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.matches('input.cell,input.in')){e.target.blur()}
+  if(e.key==='Escape'&&!modal.hidden)closeModal();
+});
+document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;st.tab=b.dataset.tab;st.presId=null;st.rubroId=null;st.from=null;render();window.scrollTo(0,0)});
+
+let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+function change(fn){return v=>{fn(v);save();render()}}
+
+/* ---------- modales ---------- */
+let modalRender=null;
+function openModal(fn){modalRender=fn;modal.hidden=false;drawModal();const f=modal.querySelector('input');if(f&&matchMedia('(min-width:820px)').matches)f.focus()}
+function drawModal(){if(modalRender)modal.innerHTML=modalRender()}
+function closeModal(){modal.hidden=true;modal.innerHTML='';modalRender=null}
+modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});
+function ask(msg,okLabel,fn,danger=true){
+  openModal(()=>`<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-h"><h2>${esc(msg)}</h2></div>
+  <div class="sheet-f"><button class="btn" data-c="${on(closeModal)}">Cancelar</button><button class="btn ${danger?'danger':'primary'}" data-c="${on(()=>{closeModal();fn()})}">${esc(okLabel)}</button></div></div>`);
+}
+function picker({title,items,onPick,onCreate,createLabel}){
+  let q='';
+  const draw=()=>{
+    const ql=q.toLowerCase();
+    const f=items().filter(x=>!ql||(x.cod+' '+x.desc).toLowerCase().includes(ql)).slice(0,300);
+    return `<div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-h"><h2 style="flex:1">${esc(title)}</h2><button class="icon-btn" aria-label="Cerrar" data-c="${on(closeModal)}">✕</button></div>
+      <div style="padding:12px 16px;border-bottom:1px solid var(--line)"><div class="search">${ICON_SEARCH}<input id="pk-q" class="in" placeholder="Buscar por código o descripción" value="${esc(q)}" data-i="${on(v=>{q=v;const pos=v.length;drawModal();const el=document.getElementById('pk-q');el.focus();el.setSelectionRange(pos,pos)})}" autocomplete="off"></div></div>
+      <div class="sheet-b"><div class="list">
+        ${onCreate&&q.trim()?`<button class="row" data-c="${on(()=>{closeModal();onCreate(q.trim())})}"><span class="t1" style="color:var(--accent)">+ ${esc(createLabel)} «${esc(q.trim())}»</span><span></span></button>`:''}
+        ${f.map(x=>`<button class="row" data-c="${on(()=>{closeModal();onPick(x)})}"><span><span class="t1">${esc(x.desc)}</span><br><span class="t2"><span class="code">${esc(x.cod)}</span> · ${esc(x.unidad)}</span></span><span class="amt">${x.right??''}</span></button>`).join('')||`<div class="empty">Sin resultados${onCreate?'. Escribe un nombre para crearlo.':''}</div>`}
+      </div></div></div>`;
+  };
+  openModal(draw);
+}
+const ICON_SEARCH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+
+/* ---------- vistas ---------- */
+function render(){
+  H=new Map();
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===st.tab?'page':'false'));
+  let h='';
+  if(st.tab==='pres')h=st.presId?viewPres():viewPresList();
+  else if(st.tab==='rubros')h=st.rubroId?viewRubro():viewRubroList();
+  else if(st.tab==='insumos')h=viewInsumos();
+  else h=viewAjustes();
+  main.innerHTML=`<div class="wrap">${!storageOK?'<div class="banner">Este navegador no permite guardar datos aquí. Usa <b>Ajustes → Exportar respaldo</b> antes de cerrar.</div>':''}${h}</div>`;
+  if(!modal.hidden)drawModal();
+}
+
+function viewPresList(){
+  const q=st.qP.toLowerCase();
+  const list=db.presupuestos.filter(p=>!q||(p.nombre+' '+p.cliente).toLowerCase().includes(q)).slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  return `<div class="bar"><div class="grow"><h1>Presupuestos</h1><div class="muted">${db.presupuestos.length} en este dispositivo</div></div>
+    <button class="btn primary" data-c="${on(newPres)}">+ Nuevo presupuesto</button></div>
+    ${db.presupuestos.length>3?`<div class="search">${ICON_SEARCH}<input class="in" id="q-p" placeholder="Buscar presupuesto o cliente" value="${esc(st.qP)}" data-v="${on(v=>{st.qP=v;render()})}"></div>`:''}
+    <div class="panel"><div class="list">
+    ${list.map(p=>{const c=calcPres(p);const n=c.rows.filter(r=>!r.isG).length;
+      return `<button class="row" data-c="${on(()=>{st.presId=p.id;render();scrollTo(0,0)})}"><span><span class="t1">${esc(p.nombre||'Sin nombre')}</span> ${p.ejemplo?'<span class="pill ex">Ejemplo</span>':''}<br><span class="t2">${esc(p.cliente||'Sin cliente')} · ${esc(p.fecha||'')} · ${n} rubro${n===1?'':'s'}</span></span><span class="amt">${money(c.total)}</span></button>`}).join('')
+      ||'<div class="empty">Aún no tienes presupuestos. Crea el primero con «Nuevo presupuesto».</div>'}
+    </div></div>
+    <p class="note">Flujo de trabajo: registra precios en <b>Insumos</b>, arma el análisis de precios unitarios en <b>Rubros</b> y luego agrega los rubros con sus cantidades al presupuesto.</p>`;
+}
+function newPres(){
+  const p={id:uid(),nombre:'Nuevo presupuesto',cliente:'',ubicacion:db.settings.ciudad||'',fecha:today(),indirectos:null,iva:null,items:[]};
+  db.presupuestos.push(p);save();st.presId=p.id;render();scrollTo(0,0);
+}
+function addRubroToPres(p,atEnd=true){
+  picker({title:'Agregar rubro',items:()=>db.rubros.map(r=>({...r,right:money(calcRubro(r,presInd(p)).pu)})),
+    onPick:r=>{p.items.push({id:uid(),rubroId:r.id,cant:1});save();render();toast('Rubro agregado. Ingresa la cantidad.')},
+    onCreate:name=>{const r=newRubroObj(name);db.rubros.push(r);p.items.push({id:uid(),rubroId:r.id,cant:1});save();st.from={tab:'pres',presId:p.id};st.tab='rubros';st.rubroId=r.id;render();scrollTo(0,0);toast('Rubro creado. Completa su análisis de precio.')},
+    createLabel:'Crear rubro'});
+}
+function viewPres(){
+  const p=byId('presupuestos',st.presId);if(!p){st.presId=null;return viewPresList()}
+  const c=calcPres(p);
+  const set=k=>on(change(v=>{p[k]=v}));
+  const setN=k=>on(change(v=>{p[k]=v.trim()===''?null:N(v)}));
+  const move=(idx,d)=>on(()=>{const j=idx+d;if(j<0||j>=p.items.length)return;[p.items[idx],p.items[j]]=[p.items[j],p.items[idx]];save();render()});
+  const rows=c.rows.map((row,idx)=>{
+    const tools=`<td style="white-space:nowrap;text-align:right"><button class="icon-btn" aria-label="Subir" data-c="${move(idx,-1)}">↑</button><button class="icon-btn" aria-label="Bajar" data-c="${move(idx,1)}">↓</button><button class="icon-btn del" aria-label="Quitar" data-c="${on(()=>{p.items.splice(idx,1);save();render()})}">✕</button></td>`;
+    if(row.isG)return `<tr class="group"><td></td><td colspan="4"><input class="cell" aria-label="Capítulo" value="${esc(row.i.grupo)}" data-v="${on(change(v=>{row.i.grupo=v}))}"></td><td class="num" colspan="2">${money(row.tot)}</td>${tools}</tr>`;
+    const r=row.r;
+    return `<tr><td class="num muted">${row.n}</td><td class="code">${esc(r?r.cod:'—')}</td>
+      <td class="desc">${r?`<a class="link" data-c="${on(()=>{st.from={tab:'pres',presId:p.id};st.tab='rubros';st.rubroId=r.id;render();scrollTo(0,0)})}">${esc(r.desc)}</a>`:'<span class="muted">Rubro eliminado</span>'}</td>
+      <td>${esc(r?r.unidad:'')}</td>
+      <td style="width:120px"><input class="cell n" inputmode="decimal" aria-label="Cantidad" value="${fq(N(row.i.cant))}" data-v="${on(change(v=>{row.i.cant=N(v)}))}"></td>
+      <td class="num">${fm(row.pu)}</td><td class="num"><b>${fm(row.tot)}</b></td>${tools}</tr>`;
+  }).join('');
+  return `<div><button class="back" data-c="${on(()=>{st.presId=null;render()})}">‹ Presupuestos</button></div>
+  <div class="bar"><div class="grow"><h1>${esc(p.nombre||'Sin nombre')}</h1><div class="muted">${esc(p.cliente||'Sin cliente')}${p.ubicacion?' · '+esc(p.ubicacion):''}</div></div>
+    <div class="actions">
+      <button class="btn" data-c="${on(()=>printPres(p))}">Imprimir / PDF</button>
+      <button class="btn" data-c="${on(()=>printAPUs(p))}">APU en PDF</button>
+      <button class="btn" data-c="${on(()=>exportCSV(p))}">Excel (CSV)</button>
+      <button class="btn" data-c="${on(()=>{const cp=JSON.parse(JSON.stringify(p));cp.id=uid();cp.ejemplo=false;cp.nombre=p.nombre+' (copia)';cp.fecha=today();cp.items.forEach(i=>i.id=uid());db.presupuestos.push(cp);save();st.presId=cp.id;render();toast('Presupuesto duplicado')})}">Duplicar</button>
+      <button class="btn danger" data-c="${on(()=>ask('¿Eliminar «'+p.nombre+'»?','Eliminar',()=>{db.presupuestos=db.presupuestos.filter(x=>x!==p);save();st.presId=null;render();toast('Presupuesto eliminado')}))}">Eliminar</button>
+    </div></div>
+  <div class="panel">
+    <div class="form">
+      <div class="field wide"><label for="p-n">Nombre del proyecto</label><input id="p-n" class="in" value="${esc(p.nombre)}" data-v="${set('nombre')}"></div>
+      <div class="field"><label for="p-c">Cliente / entidad contratante</label><input id="p-c" class="in" value="${esc(p.cliente)}" data-v="${set('cliente')}"></div>
+      <div class="field"><label for="p-u">Ubicación</label><input id="p-u" class="in" value="${esc(p.ubicacion)}" data-v="${set('ubicacion')}"></div>
+      <div class="field"><label for="p-f">Fecha</label><input id="p-f" type="date" class="in" value="${esc(p.fecha)}" data-v="${set('fecha')}"></div>
+      <div class="field"><label for="p-i">Indirectos y utilidad %</label><input id="p-i" class="in" inputmode="decimal" placeholder="${fm(N(db.settings.indirectos))} (general)" value="${p.indirectos==null?'':fm(p.indirectos)}" data-v="${setN('indirectos')}"></div>
+      <div class="field"><label for="p-v">IVA %</label><input id="p-v" class="in" inputmode="decimal" placeholder="${fm(N(db.settings.iva))} (general)" value="${p.iva==null?'':fm(p.iva)}" data-v="${setN('iva')}"></div>
+    </div>
+    <div class="kpis"><div class="kpi"><span>Subtotal</span><b>${money(c.sub)}</b></div><div class="kpi"><span>IVA ${fm(c.ivaP)} %</span><b>${money(c.iva)}</b></div><div class="kpi main"><span>Total</span><b>${money(c.total)}</b></div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-h"><h2>Tabla de cantidades y precios</h2><div class="actions"><button class="btn small" data-c="${on(()=>{p.items.push({id:uid(),grupo:'Nuevo capítulo'});save();render()})}">+ Capítulo</button><button class="btn small primary" data-c="${on(()=>addRubroToPres(p))}">+ Rubro</button></div></div>
+    <div class="tbl"><table class="t"><thead><tr><th class="num">N°</th><th>Código</th><th>Descripción</th><th>Unidad</th><th class="num">Cantidad</th><th class="num">P. unitario</th><th class="num">Total</th><th></th></tr></thead>
+    <tbody>${rows||`<tr><td colspan="8" class="empty">Agrega rubros con «+ Rubro». Usa «+ Capítulo» para agruparlos (preliminares, estructura, acabados…).</td></tr>`}</tbody></table></div>
+    <div class="totals"><span class="k">Subtotal</span><span class="v">${money(c.sub)}</span><span class="k">IVA ${fm(c.ivaP)} %</span><span class="v">${money(c.iva)}</span><span class="k grand">Total</span><span class="v grand">${money(c.total)}</span></div>
+  </div>
+  <p class="note">Los precios unitarios se calculan con ${fm(c.ind)} % de indirectos y utilidad. Toca la descripción de un rubro para ver o editar su análisis de precio unitario.</p>`;
+}
+
+function newRubroObj(desc){return {id:uid(),cod:nextCode('rubros','R'),desc:desc||'Nuevo rubro',unidad:'u',rend:1,eq:[],mo:[],mat:[],tr:[],esp:''}}
+function viewRubroList(){
+  const q=st.qR.toLowerCase();
+  const list=db.rubros.filter(r=>!q||(r.cod+' '+r.desc).toLowerCase().includes(q)).slice().sort((a,b)=>String(a.cod).localeCompare(String(b.cod),'es',{numeric:true}));
+  return `<div class="bar"><div class="grow"><h1>Rubros</h1><div class="muted">Análisis de precios unitarios (APU) · ${fm(N(db.settings.indirectos))} % indirectos</div></div>
+    <button class="btn primary" data-c="${on(()=>{const r=newRubroObj();db.rubros.push(r);save();st.rubroId=r.id;render();scrollTo(0,0)})}">+ Nuevo rubro</button></div>
+    <div class="search">${ICON_SEARCH}<input class="in" id="q-r" placeholder="Buscar rubro por código o descripción" value="${esc(st.qR)}" data-v="${on(v=>{st.qR=v;render()})}" data-i="${on(v=>{st.qR=v;const pos=v.length;render();const el=document.getElementById('q-r');el.focus();el.setSelectionRange(pos,pos)})}"></div>
+    <div class="panel"><div class="list">
+    ${list.map(r=>{const c=calcRubro(r);return `<button class="row" data-c="${on(()=>{st.rubroId=r.id;render();scrollTo(0,0)})}"><span><span class="t1">${esc(r.desc)}</span><br><span class="t2"><span class="code">${esc(r.cod)}</span> · ${esc(r.unidad)} · CD ${money(c.cd)}</span></span><span class="amt">${money(c.pu)} <span class="muted" style="font-weight:500">/${esc(r.unidad)}</span></span></button>`}).join('')||'<div class="empty">No hay rubros que coincidan.</div>'}
+    </div></div>`;
+}
+function viewRubro(){
+  const r=byId('rubros',st.rubroId);if(!r){st.rubroId=null;return viewRubroList()}
+  const fromP=st.from&&st.from.presId?byId('presupuestos',st.from.presId):null;
+  const ind=fromP?presInd(fromP):db.settings.indirectos;
+  const c=calcRubro(r,ind);
+  const set=k=>on(change(v=>{r[k]=v}));
+  const goBack=on(()=>{if(st.from){st.tab=st.from.tab;st.presId=st.from.presId;st.from=null}st.rubroId=null;render()});
+  const sec=(s,title,head)=>{
+    const col=SEC[s];const hasR=s==='eq'||s==='mo';
+    const lines=c[s].map((x,idx)=>`<tr><td class="desc">${x.it?esc(x.it.desc):'<span class="muted">Insumo eliminado</span>'}${s==='mat'||s==='tr'?` <span class="muted">(${esc(x.it?x.it.unidad:'')})</span>`:''}</td>
+      <td style="width:110px"><input class="cell n" inputmode="decimal" aria-label="Cantidad" value="${fq(x.A)}" data-v="${on(change(v=>{x.l.cant=N(v)}))}"></td>
+      <td style="width:120px"><input class="cell n" inputmode="decimal" aria-label="${esc(TIPO[col].precio)}" value="${fm(x.B)}" title="Cambia el precio del insumo en todos los rubros" data-v="${on(change(v=>{if(x.it)x.it.precio=N(v)}))}"></td>
+      <td class="num">${fm(x.C,4)}</td>${hasR?`<td class="num">${fq(N(r.rend))}</td>`:''}<td class="num"><b>${fm(x.D,4)}</b></td>
+      <td><button class="icon-btn del" aria-label="Quitar" data-c="${on(()=>{r[s].splice(idx,1);save();render()})}">✕</button></td></tr>`).join('');
+    const herr=s==='eq'?`<tr><td class="desc">Herramienta menor (${fm(c.herrP)} % de M.O.)</td><td></td><td></td><td></td><td></td><td class="num"><b>${fm(c.herr,4)}</b></td><td></td></tr>`:'';
+    const tot=s==='eq'?c.eqT:s==='mo'?c.moT:s==='mat'?c.matT:c.trT;
+    return `<div class="panel"><div class="panel-h"><h2>${title}</h2><button class="btn small" data-c="${on(()=>addLine(r,s))}">+ Agregar</button></div>
+      <div class="tbl"><table class="t"><thead><tr>${head.map((h,i)=>`<th class="${i?'num':''}">${h}</th>`).join('')}<th></th></tr></thead>
+      <tbody>${lines}${herr}${!lines&&!herr?`<tr><td colspan="${head.length+1}" class="empty">Sin ${TIPO[col].label.toLowerCase()}.</td></tr>`:''}</tbody>
+      <tfoot><tr><td colspan="${head.length-1}">Subtotal ${title.toLowerCase()}</td><td class="num">${fm(tot,4)}</td><td></td></tr></tfoot></table></div></div>`;
+  };
+  const used=rubroUse(r.id);
+  return `<div><button class="back" data-c="${goBack}">‹ ${st.from?'Volver al presupuesto':'Rubros'}</button></div>
+  <div class="bar"><div class="grow"><h1>${esc(r.desc)}</h1><div class="muted"><span class="code">${esc(r.cod)}</span> · Unidad: ${esc(r.unidad)}${used.length?` · Usado en ${used.length} presupuesto${used.length>1?'s':''}`:''}</div></div>
+    <div class="actions">
+      <button class="btn" data-c="${on(()=>printRubros([r],fromP))}">Imprimir / PDF</button>
+      <button class="btn" data-c="${on(()=>{const cp=JSON.parse(JSON.stringify(r));cp.id=uid();cp.cod=nextCode('rubros','R');cp.desc=r.desc+' (copia)';db.rubros.push(cp);save();st.rubroId=cp.id;render();toast('Rubro duplicado')})}">Duplicar</button>
+      <button class="btn danger" data-c="${on(()=>{if(used.length){toast('Quita este rubro de '+used.map(p=>'«'+p.nombre+'»').join(', ')+' antes de eliminarlo.');return}ask('¿Eliminar el rubro «'+r.desc+'»?','Eliminar',()=>{db.rubros=db.rubros.filter(x=>x!==r);save();st.rubroId=null;render();toast('Rubro eliminado')})})}">Eliminar</button>
+    </div></div>
+  <div class="panel"><div class="form">
+    <div class="field"><label for="r-c">Código</label><input id="r-c" class="in" value="${esc(r.cod)}" data-v="${set('cod')}"></div>
+    <div class="field wide"><label for="r-d">Descripción del rubro</label><input id="r-d" class="in" value="${esc(r.desc)}" data-v="${set('desc')}"></div>
+    <div class="field"><label for="r-u">Unidad</label><input id="r-u" class="in" list="units" value="${esc(r.unidad)}" data-v="${set('unidad')}"></div>
+    <div class="field"><label for="r-r">Rendimiento R (horas por ${esc(r.unidad)})</label><input id="r-r" class="in" inputmode="decimal" value="${fq(N(r.rend))}" data-v="${on(change(v=>{r.rend=N(v)}))}"></div>
+    <div class="field wide"><label for="r-e">Especificaciones / notas</label><input id="r-e" class="in" value="${esc(r.esp)}" placeholder="Opcional" data-v="${set('esp')}"></div>
+  </div></div>
+  <datalist id="units">${['u','m','m2','m3','kg','ml','gl','global','punto','km','m3-km','hora','día','saco','galón','lb','qq','par','juego'].map(u=>`<option value="${u}">`).join('')}</datalist>
+  ${sec('eq','Equipos',['Descripción','Cantidad A','Tarifa B','Costo hora C=A×B','Rendim. R','Costo D=C×R'])}
+  ${sec('mo','Mano de obra',['Descripción','Cantidad A','Jornal/h B','Costo hora C=A×B','Rendim. R','Costo D=C×R'])}
+  ${sec('mat','Materiales',['Descripción','Cantidad A','Precio unit. B','Costo C=A×B','Costo'])}
+  ${sec('tr','Transporte',['Descripción','Cantidad A','Tarifa B','Costo C=A×B','Costo'])}
+  <div class="panel"><div class="totals">
+    <span class="k">Costo directo (M+N+O+P)</span><span class="v">${money(c.cd)}</span>
+    <span class="k">Indirectos y utilidad ${fm(c.indP)} %</span><span class="v">${money(c.ind)}</span>
+    <span class="k">Costo total del rubro</span><span class="v">${fm(c.total,4)}</span>
+    <span class="k grand">Precio unitario</span><span class="v grand">${money(c.pu)}</span>
+  </div></div>
+  <p class="note">El precio no incluye IVA. Cambiar una tarifa o precio aquí actualiza ese insumo en todos los rubros y presupuestos.${fromP?' Indirectos tomados del presupuesto «'+esc(fromP.nombre)+'».':''}</p>`;
+}
+function addLine(r,s){
+  const col=SEC[s],T=TIPO[col];
+  picker({title:'Agregar '+T.label.toLowerCase(),items:()=>db[col].map(x=>({...x,right:money(N(x.precio))})),
+    onPick:x=>{r[s].push({ref:x.id,cant:1});save();render()},
+    onCreate:name=>{const x={id:uid(),cod:nextCode(col,T.pre),desc:name,unidad:T.fixedUnit||'u',precio:0};db[col].push(x);r[s].push({ref:x.id,cant:1});save();render();toast('Insumo creado. Escribe su precio en la tabla.')},
+    createLabel:'Crear '+T.sing});
+}
+
+function viewInsumos(){
+  const col=st.insTipo,T=TIPO[col];const q=st.qI.toLowerCase();
+  const list=db[col].filter(x=>!q||(x.cod+' '+x.desc).toLowerCase().includes(q));
+  const rows=list.map(x=>{const n=insUse(col,x.id).length;return `<tr>
+    <td style="width:110px"><input class="cell" aria-label="Código" value="${esc(x.cod)}" data-v="${on(change(v=>{x.cod=v}))}"></td>
+    <td class="desc"><input class="cell" aria-label="Descripción" value="${esc(x.desc)}" data-v="${on(change(v=>{x.desc=v}))}"></td>
+    ${col==='manoObra'?`<td style="width:90px"><input class="cell" aria-label="Categoría" value="${esc(x.cat||'')}" data-v="${on(change(v=>{x.cat=v}))}"></td>`:''}
+    <td style="width:110px">${T.fixedUnit?'<span class="muted">hora</span>':`<input class="cell" list="units2" aria-label="Unidad" value="${esc(x.unidad)}" data-v="${on(change(v=>{x.unidad=v}))}">`}</td>
+    <td style="width:130px"><input class="cell n" inputmode="decimal" aria-label="${esc(T.precio)}" value="${fm(N(x.precio),N(x.precio)%0.01?4:2)}" data-v="${on(change(v=>{x.precio=N(v)}))}"></td>
+    <td class="num muted">${n?n+' rubro'+(n>1?'s':''):'—'}</td>
+    <td><button class="icon-btn del" aria-label="Eliminar" data-c="${on(()=>{if(n){toast('Está en '+n+' rubro'+(n>1?'s':'')+'. Quítalo de ellos antes de eliminarlo.');return}ask('¿Eliminar «'+x.desc+'»?','Eliminar',()=>{db[col]=db[col].filter(y=>y!==x);save();render()})})}">✕</button></td></tr>`}).join('');
+  return `<div class="bar"><div class="grow"><h1>Insumos</h1><div class="muted">Precios base. Al cambiarlos se recalculan rubros y presupuestos.</div></div>
+    <button class="btn primary" data-c="${on(()=>{db[col].push({id:uid(),cod:nextCode(col,T.pre),desc:'Nuevo '+T.sing,unidad:T.fixedUnit||'u',precio:0});st.qI='';save();render();const ins=main.querySelectorAll('td.desc input');if(ins.length){ins[ins.length-1].focus();ins[ins.length-1].select()}})}">+ Nuevo ${esc(T.sing)}</button></div>
+  <div class="seg" role="group" aria-label="Tipo de insumo">${Object.keys(TIPO).map(k=>`<button aria-pressed="${k===col}" data-c="${on(()=>{st.insTipo=k;render()})}">${TIPO[k].label} <span class="muted">${db[k].length}</span></button>`).join('')}</div>
+  <div class="search">${ICON_SEARCH}<input class="in" id="q-i" placeholder="Buscar en ${esc(T.label.toLowerCase())}" value="${esc(st.qI)}" data-i="${on(v=>{st.qI=v;const pos=v.length;render();const el=document.getElementById('q-i');el.focus();el.setSelectionRange(pos,pos)})}"></div>
+  <datalist id="units2">${['u','m','m2','m3','kg','lb','qq','saco','galón','litro','m3-km','km','viaje','global','rollo','plancha','par'].map(u=>`<option value="${u}">`).join('')}</datalist>
+  <div class="panel"><div class="tbl"><table class="t"><thead><tr><th>Código</th><th>Descripción</th>${col==='manoObra'?'<th>Categoría</th>':''}<th>Unidad</th><th class="num">${esc(T.precio)}</th><th class="num">Uso</th><th></th></tr></thead>
+  <tbody>${rows||`<tr><td colspan="7" class="empty">Sin ${esc(T.label.toLowerCase())}.</td></tr>`}</tbody></table></div></div>
+  ${col==='manoObra'?'<p class="note">Los jornales de ejemplo son referenciales. Actualízalos con la tabla salarial vigente (costo horario con cargas sociales).</p>':''}`;
+}
+
+function viewAjustes(){
+  const S=db.settings;const setS=(k,num)=>on(change(v=>{S[k]=num?N(v):v}));
+  return `<div class="bar"><div class="grow"><h1>Ajustes</h1><div class="muted">Datos que aparecen en los documentos impresos y valores por defecto.</div></div></div>
+  <div class="panel"><div class="panel-h"><h2>Empresa u oferente</h2></div><div class="form">
+    <div class="field"><label for="s-e">Nombre / razón social</label><input id="s-e" class="in" value="${esc(S.empresa)}" data-v="${setS('empresa')}"></div>
+    <div class="field"><label for="s-r">Responsable técnico</label><input id="s-r" class="in" value="${esc(S.responsable)}" placeholder="Ing. / Arq." data-v="${setS('responsable')}"></div>
+    <div class="field"><label for="s-c">Ciudad</label><input id="s-c" class="in" value="${esc(S.ciudad)}" data-v="${setS('ciudad')}"></div>
+  </div></div>
+  <div class="panel"><div class="panel-h"><h2>Valores de cálculo</h2></div><div class="form">
+    <div class="field"><label for="s-i">Indirectos y utilidad %</label><input id="s-i" class="in" inputmode="decimal" value="${fm(N(S.indirectos))}" data-v="${setS('indirectos',1)}"></div>
+    <div class="field"><label for="s-h">Herramienta menor % de M.O.</label><input id="s-h" class="in" inputmode="decimal" value="${fm(N(S.herramienta))}" data-v="${setS('herramienta',1)}"></div>
+    <div class="field"><label for="s-v">IVA %</label><input id="s-v" class="in" inputmode="decimal" value="${fm(N(S.iva))}" data-v="${setS('iva',1)}"></div>
+  </div></div>
+  <div class="panel"><div class="panel-h"><h2>Respaldo</h2></div>
+    <div class="form" style="grid-template-columns:1fr">
+      <p class="note" style="margin:0">Los datos se guardan solo en este dispositivo. Exporta un respaldo con frecuencia y úsalo para pasar tus datos del iPad al iPhone.</p>
+      <div class="actions">
+        <button class="btn primary" data-c="${on(exportJSON)}">Exportar respaldo</button>
+        <button class="btn" data-c="${on(()=>document.getElementById('importFile').click())}">Importar respaldo</button>
+        <button class="btn" data-c="${on(()=>ask('¿Agregar de nuevo los datos de ejemplo? Tus datos no se borran.','Agregar ejemplo',()=>{const s=seed();for(const k of ['equipos','manoObra','materiales','transporte','rubros','presupuestos'])db[k].push(...s[k]);save();render();toast('Datos de ejemplo agregados')},false))}">Agregar datos de ejemplo</button>
+        <button class="btn danger" data-c="${on(()=>ask('¿Borrar todos los datos de este dispositivo? No se puede deshacer.','Borrar todo',()=>{const s=seed();db={...s,settings:db.settings,equipos:[],manoObra:[],materiales:[],transporte:[],rubros:[],presupuestos:[]};save();render();toast('Datos borrados')}))}">Borrar todo</button>
+      </div>
+    </div></div>
+  <p class="note">Para instalarla: abre esta página en Safari, toca Compartir y luego «Agregar a pantalla de inicio». Funciona sin conexión.</p>`;
+}
+
+/* ---------- respaldo / exportación ---------- */
+async function giveFile(name,text,type){
+  const blob=new Blob([text],{type});
+  try{const f=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);if(inFrame)toast('Si no se descargó, abre la app instalada para exportar.')}catch(e){toast('No se pudo exportar desde aquí.')}
+}
+const slug=s=>String(s||'archivo').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').slice(0,50);
+function exportJSON(){giveFile('respaldo-presupuestos-'+today()+'.json',JSON.stringify(db,null,1),'application/json')}
+document.getElementById('importFile').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d||!Array.isArray(d.rubros)||!Array.isArray(d.presupuestos))throw 0;
+    ask('¿Reemplazar los datos actuales por el respaldo ('+d.presupuestos.length+' presupuestos, '+d.rubros.length+' rubros)?','Reemplazar',()=>{db=d;save();st.presId=null;st.rubroId=null;render();toast('Respaldo importado')})}
+    catch(err){toast('El archivo no es un respaldo válido de esta app.')}e.target.value=''};
+  rd.readAsText(f);
+});
+function exportCSV(p){
+  const c=calcPres(p);const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const n=v=>fm(v).replace(/\./g,'');
+  const L=[[ 'Proyecto',p.nombre],['Cliente',p.cliente],['Ubicación',p.ubicacion],['Fecha',p.fecha],[],['N°','Código','Descripción','Unidad','Cantidad','P. unitario','Total']];
+  for(const r of c.rows){if(r.isG)L.push(['','',r.i.grupo.toUpperCase(),'','','',n(r.tot)]);else L.push([r.n,r.r?r.r.cod:'',r.r?r.r.desc:'',r.r?r.r.unidad:'',fm(N(r.i.cant),4).replace(/\./g,''),n(r.pu),n(r.tot)])}
+  L.push([],['','','','','','Subtotal',n(c.sub)],['','','','','','IVA '+fm(c.ivaP)+' %',n(c.iva)],['','','','','','Total',n(c.total)]);
+  giveFile(slug(p.nombre)+'.csv','﻿'+L.map(r=>r.map(q).join(';')).join('\r\n'),'text/csv');
+}
+
+/* ---------- impresión ---------- */
+const P=document.getElementById('print');
+function doPrint(html){
+  P.innerHTML=html;
+  if(inFrame){toast('Para imprimir o guardar en PDF, abre la app instalada en tu iPad o iPhone.')}
+  setTimeout(()=>{try{window.print()}catch(e){toast('Este navegador no permite imprimir.')}},60);
+}
+function headHTML(title,p){
+  const S=db.settings;
+  return `<div class="ph"><div><h1>${esc(title)}</h1><small>${esc(S.empresa||'')}</small></div><div style="text-align:right"><small>${esc(S.ciudad||'')}${S.ciudad?', ':''}${esc(p&&p.fecha||today())}</small></div></div>
+  ${p?`<div class="pm"><b>Proyecto:</b><span>${esc(p.nombre)}</span><b>Cliente:</b><span>${esc(p.cliente)}</span><b>Ubicación:</b><span>${esc(p.ubicacion)}</span><b>Oferente:</b><span>${esc(S.empresa)}</span></div>`:''}`;
+}
+const signHTML=()=>{const S=db.settings;return `<div class="sign"><div>${esc(S.responsable||'Responsable técnico')}<br>${esc(S.empresa||'')}</div></div>`};
+function printPres(p){
+  const c=calcPres(p);
+  const rows=c.rows.map(r=>r.isG?`<tr class="g"><td></td><td colspan="5">${esc(r.i.grupo)}</td><td class="num">${fm(r.tot)}</td></tr>`
+    :`<tr><td class="num">${r.n}</td><td>${esc(r.r?r.r.cod:'')}</td><td>${esc(r.r?r.r.desc:'')}</td><td>${esc(r.r?r.r.unidad:'')}</td><td class="num">${fq(N(r.i.cant))}</td><td class="num">${fm(r.pu)}</td><td class="num">${fm(r.tot)}</td></tr>`).join('');
+  doPrint(`<div class="pg">${headHTML('Presupuesto referencial',p)}
+  <table class="p"><thead><tr><th class="num">N°</th><th>Código</th><th>Descripción</th><th>Unidad</th><th class="num">Cantidad</th><th class="num">P. unitario</th><th class="num">Total</th></tr></thead><tbody>${rows}</tbody></table>
+  <table class="ptot"><tr><td>Subtotal</td><td class="num">${money(c.sub)}</td></tr><tr><td>IVA ${fm(c.ivaP)} %</td><td class="num">${money(c.iva)}</td></tr><tr><td><b>Total</b></td><td class="num"><b>${money(c.total)}</b></td></tr></table>
+  <div class="pnote">Son: ${esc(enLetras(c.total))}. Precios con ${fm(c.ind)} % de costos indirectos y utilidad.</div>${signHTML()}</div>`);
+}
+function printAPUs(p){
+  const ids=[];for(const i of p.items)if(i.rubroId&&!ids.includes(i.rubroId))ids.push(i.rubroId);
+  const rs=ids.map(id=>byId('rubros',id)).filter(Boolean);
+  if(!rs.length){toast('Este presupuesto no tiene rubros.');return}
+  printRubros(rs,p);
+}
+function printRubros(rs,p){
+  const ind=p?presInd(p):db.settings.indirectos;
+  doPrint(rs.map(r=>{const c=calcRubro(r,ind);
+    const tb=(s,t,head)=>{const hasR=s==='eq'||s==='mo';const tot=s==='eq'?c.eqT:s==='mo'?c.moT:s==='mat'?c.matT:c.trT;
+      const lines=c[s].map(x=>`<tr><td>${esc(x.it?x.it.desc:'')}</td>${!hasR?`<td>${esc(x.it?x.it.unidad:'')}</td>`:''}<td class="num">${fq(x.A)}</td><td class="num">${fm(x.B,4)}</td>${hasR?`<td class="num">${fm(x.C,4)}</td><td class="num">${fq(N(r.rend))}</td>`:''}<td class="num">${fm(x.D,4)}</td></tr>`).join('')
+        +(s==='eq'?`<tr><td>Herramienta menor ${fm(c.herrP)} % M.O.</td><td></td><td></td><td></td><td></td><td class="num">${fm(c.herr,4)}</td></tr>`:'');
+      return `<table class="p"><thead><tr><th colspan="${head.length}">${t}</th></tr><tr>${head.map((h,i)=>`<th class="${i?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${lines}<tr class="sub"><td colspan="${head.length-1}">Subtotal</td><td class="num">${fm(tot,4)}</td></tr></tbody></table>`};
+    return `<div class="pg">${headHTML('Análisis de precios unitarios',p)}
+    <div class="pm"><b>Rubro:</b><span>${esc(r.cod)} · ${esc(r.desc)}</span><b>Unidad:</b><span>${esc(r.unidad)}</span>${r.esp?`<b>Especif.:</b><span style="grid-column:span 3">${esc(r.esp)}</span>`:''}</div>
+    ${tb('eq','Equipos',['Descripción','Cantidad A','Tarifa B','Costo hora C','Rendim. R','Costo D=C×R'])}
+    ${tb('mo','Mano de obra',['Descripción','Cantidad A','Jornal/h B','Costo hora C','Rendim. R','Costo D=C×R'])}
+    ${tb('mat','Materiales',['Descripción','Unidad','Cantidad A','Precio unit. B','Costo C=A×B'])}
+    ${tb('tr','Transporte',['Descripción','Unidad','Cantidad A','Tarifa B','Costo C=A×B'])}
+    <table class="ptot"><tr><td>Costo directo</td><td class="num">${fm(c.cd,4)}</td></tr><tr><td>Indirectos y utilidad ${fm(c.indP)} %</td><td class="num">${fm(c.ind,4)}</td></tr><tr><td>Costo total del rubro</td><td class="num">${fm(c.total,4)}</td></tr><tr><td><b>Valor ofertado</b></td><td class="num"><b>${money(c.pu)}</b></td></tr></table>
+    <div class="pnote">Estos precios no incluyen IVA.</div>${signHTML()}</div>`}).join(''));
+}
+function enLetras(v){
+  const U=['','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
+  const D=['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'];
+  const C=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+  const lt100=n=>n<30?U[n]:D[Math.floor(n/10)]+(n%10?' y '+U[n%10]:'');
+  const lt1000=n=>n===100?'cien':(n>=100?C[Math.floor(n/100)]+(n%100?' '+lt100(n%100):''):lt100(n));
+  const big=n=>{if(n===0)return 'cero';let s='';const m=Math.floor(n/1e6),k=Math.floor(n%1e6/1000),u=n%1000;
+    if(m)s+=(m===1?'un millón':big(m).replace(/uno$/,'un')+' millones')+' ';
+    if(k)s+=(k===1?'mil':lt1000(k).replace(/uno$/,'ún').replace(/veintiún$/,'veintiún')+' mil')+' ';
+    if(u)s+=lt1000(u);return s.trim()};
+  const ent=Math.floor(r2(v)),cts=Math.round((r2(v)-ent)*100);
+  const t=big(ent);return (t.charAt(0).toUpperCase()+t.slice(1))+' con '+String(cts).padStart(2,'0')+'/100 dólares';
+}
+
+/* ---------- arranque ---------- */
+render();
+if('serviceWorker' in navigator&&!inFrame&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+})();
+</script>
+<!--APP-END-->
+</body>
+</html>
