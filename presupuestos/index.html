@@ -284,7 +284,8 @@ const TIPO={
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N=v=>{if(typeof v==='number')return isFinite(v)?v:0;let s=String(v??'').trim().replace(/\s/g,'');if(s.includes(',')&&s.includes('.'))s=s.replace(/\./g,'');s=s.replace(',','.');const x=parseFloat(s);return isFinite(x)?x:0};
-const r2=v=>Math.round((v+Number.EPSILON)*100)/100;
+/* redondeo a centavos «mitad hacia arriba» tolerante a la representación binaria (666644.105 → 666644.11), como PUNIS/Excel */
+const r2=v=>Math.round(v*100+(v<0?-1e-6:1e-6))/100;
 const nf={};const fm=(v,d=2)=>(nf[d]||(nf[d]=new Intl.NumberFormat('es-EC',{minimumFractionDigits:d,maximumFractionDigits:d}))).format(v||0);
 const fq=v=>fm(v,(Math.abs(v%1)>0&&String(v).split('.')[1]?.length>2)?4:2);
 const money=v=>'$ '+fm(v);
@@ -327,6 +328,7 @@ const baseShort=id=>id?((baseMeta(id)||{}).corto||id):'Propio';
 const byId=(col,id)=>{if(!IDX)IDX={};let m=IDX[col];if(!m||m.n!==db[col].length||m.a!==db[col]){m=IDX[col]=new Map(db[col].map(x=>[x.id,x]));m.n=db[col].length;m.a=db[col]}return m.get(id)};
 const r5=v=>Math.round((v+Number.EPSILON)*1e5)/1e5;
 function calcRubro(r,ind,ci){
+  const dd=r.dec!=null?Math.max(2,Math.min(6,Math.round(N(r.dec)))):5,fx=10**dd,r5=v=>Math.round((v+Number.EPSILON)*fx)/fx;
   const S=db.settings,R0=N(r.rend);
   if(ind==null){ind=S.indirectos;if(ci===undefined)ci=S.ci||null}
   if(r.pf!=null&&!(r.eq||[]).length&&!(r.mo||[]).length&&!(r.mat||[]).length&&!(r.tr||[]).length){
@@ -1015,7 +1017,10 @@ function punisConvert(F,bid,nombre){
   const rd=f=>lines(F[f]);const mats=[],eqs=[],mos=[];
   const M=rd('MATERIAL'),T=rd('TRANSP');
   M.forEach((l,i)=>{if(!l.trim())return;const d=l.slice(0,120).trim(),rest=l.slice(120).trim().split(/\s+/).filter(Boolean);if(!rest.length)return;const [u,pr]=pSplit(rest);mats.push({desc:d,unidad:u,precio:pr,transp:T[i]&&T[i].trim()?pnum(T[i]):0})});
-  rd('EQUIPO').forEach(l=>{if(!l.trim())return;const t=l.trim().split(/\s+/);let k=t.length;while(k>0&&pisnum(t[k-1]))k--;if(k===t.length)return;eqs.push({desc:(k===0?l.slice(0,40):t.slice(0,k).join(' ')).trim(),precio:pnum(t[k])})});
+  rd('EQUIPO').forEach(l=>{if(!l.trim())return;
+    const re=/\S+/g;let m,hit=null;while((m=re.exec(l)))if(m.index+m[0].length===42&&pisnum(m[0])){hit=m;break}
+    if(hit){eqs.push({desc:l.slice(0,hit.index).trim(),precio:pnum(hit[0])});return}
+    const t=l.trim().split(/\s+/);let k=t.length;while(k>0&&pisnum(t[k-1]))k--;if(k===t.length)return;eqs.push({desc:(k===0?l.slice(0,40):t.slice(0,k).join(' ')).trim(),precio:pnum(t[k])})});
   rd('SALARIOS').forEach(l=>{if(!l.trim()||l.length<32)return;const [c,pr]=pSplit(l.slice(30).trim().split(/\s+/));mos.push({desc:l.slice(0,30).trim(),cat:c,precio:pr})});
   const meta={};(rd('DATOSXLT').length?rd('DATOSXLT'):rd('DATOSXL')).forEach(l=>{const m=l.match(/^(.*?)\s{2,}(\S+)\s+(\S*)\s*$/);if(m&&l.trim()){meta[m[2]]={desc:m[1].trim(),cpc:m[3]}}});
   const datosw=rd('DATOSW').filter(l=>l.trim());
@@ -1061,6 +1066,9 @@ function punisConvert(F,bid,nombre){
   out.crono=rd('CROCANCOS').filter(l=>l.trim()).map(l=>l.trim().split(/\s+/).map(pnum));out.per=(rd('PERIODOSCC')[0]||'').trim().split(/\s+/).map(pnum);
   out.simbolos=(F.SIMBOLOS||'').trim().split(/\s+/).filter(Boolean);out.matfp=rd('MATERIALFP').filter(l=>l.trim()).map(l=>l.slice(0,120).trim());
   out.formula=rd('FORMULAXL').filter(l=>l.trim()).map(l=>[l.slice(0,3).trim(),l.slice(3,103).trim()]);
+  const cfgT=F['Configuracion.txt']||F['CONFIGURACION.TXT']||'',mi=cfgT.match(/Incluye IVA:\s*(Si|No)\s*([\d.,]+)?/i),md=cfgT.match(/Decimales Analisis:\s*(\d+)/i);
+  out.iva=mi?(/^no$/i.test(mi[1])?0:(mi[2]?pnum(mi[2]):null)):null;out.dec=md?+md[1]:null;
+  if(out.dec&&out.dec!==5)out.rubros.forEach(r=>r.dec=out.dec);
   return out;
 }
 let impMsg='';function impStatus(msg,done){impMsg=msg;openModal(()=>`<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-h"><h2 style="flex:1">Importar de PUNIS</h2>${done?`<button class="icon-btn" aria-label="Cerrar" data-c="${on(closeModal)}">✕</button>`:''}</div><div class="sheet-b"><div class="empty" style="text-align:left">${impMsg}</div></div>${done?`<div class="sheet-f"><button class="btn primary" data-c="${on(closeModal)}">Entendido</button></div>`:''}</div>`)}
@@ -1091,14 +1099,15 @@ async function importPunisDirs(dirs,label,total){
     const dec=new TextDecoder('windows-1252');
     const go=async([d,fs])=>{
       const F={};let k=0;for(const [n,e] of fs){k++;if(k%200===0)impStatus('Leyendo «'+esc(d.split('/').pop()||'carpeta')+'»… '+k+' de '+fs.length+' archivos');
-        if(/\.(xlsx?|xlsm|zip|pdf|exe|ico|png|jpg|txt)$/i.test(n)||(e.size>400000))continue;const t=dec.decode(await e.async());F[n]=t;const U=up(n);if(U!==n&&F[U]==null&&/[a-z]/.test(n)&&!/^\d/.test(n))F[U]=t}
+        if((/\.(xlsx?|xlsm|zip|pdf|exe|ico|png|jpg|txt)$/i.test(n)&&!/^configuracion\.txt$/i.test(n))||(e.size>400000))continue;const t=dec.decode(await e.async());F[n]=t;const U=up(n);if(U!==n&&F[U]==null&&/[a-z]/.test(n)&&!/^\d/.test(n))F[U]=t}
       const name=(d.split('/').pop()||'').trim()||(F.TITULOPU?lines(F.TITULOPU)[1]||'':'').trim()||'Base importada',bid='imp'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
       const B=punisConvert(F,bid,name);if(!B.rubros.length){impStatus('«'+esc(name)+'» no tiene rubros que pueda leer.',true);return}
       for(const col of ['materiales','equipos','manoObra','rubros'])B[col].forEach(x=>{x.base=bid;db[col].push(x)});
       db.bases[bid]=today();db.basesExt=db.basesExt||{};db.basesExt[bid]={id:bid,nombre:name,corto:name.slice(0,18),rubros:B.rubros.length,fecha:today()};
       const qs=B.items.filter(i=>!i.g),isProj=B.items.some(i=>i.g)||qs.some(i=>i.q!==1);let p=null;
       if(isProj){
-        p={id:uid(),nombre:B.titulo[1]||name,cliente:B.titulo[0]||'',ubicacion:B.titulo[2]||'',fecha:today(),indirectos:B.ciTotal||null,iva:null,items:[]};
+        p={id:uid(),nombre:B.titulo[1]||name,cliente:B.titulo[0]||'',ubicacion:B.titulo[2]||'',fecha:today(),indirectos:B.ciTotal||null,iva:B.iva,items:[]};
+        if(B.titulo[3])p.imp={oferente:B.titulo[3]};if(B.titulo[8])p.imp=Object.assign(p.imp||{},{plazo:B.titulo[8]});
         if(B.ci)p.ci=B.ci;p.fpDesglose=B.desglose;const pct={};
         B.items.forEach((it,k)=>{if(it.g){p.items.push({id:uid(),grupo:it.g});return}if(!byId('rubros',bid+'-r-'+it.fid))return;const id=uid();p.items.push({id,rubroId:bid+'-r-'+it.fid,cant:it.q});if(B.crono[k]&&B.crono[k].some(Boolean))pct[id]=B.crono[k]});
         const n=Math.max(0,...B.crono.map(r=>r.length));if(n&&Object.keys(pct).length)p.crono={n,dur:B.per[1]||1,unidad:'días',plazo:B.titulo[8]||'',pct};
