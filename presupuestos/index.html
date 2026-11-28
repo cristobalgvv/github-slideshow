@@ -960,13 +960,20 @@ function viewHerr(){
 
   <div class="panel"><div class="panel-h"><h2>Importar base o proyecto de PUNIS</h2></div>
     <p class="note" style="padding:12px 16px 0">Comprime la carpeta del proyecto o de la base de PUNIS en un .zip (en el iPad: app Archivos → mantén presionada la carpeta → Comprimir) y elígelo aquí. Si el .zip trae varias carpetas, eliges cuáles importar. Los proyectos crean una base con sus rubros y un presupuesto con capítulos, cantidades, indirectos, cronograma y símbolos de la fórmula.</p>
-    <div class="actions" style="padding:12px 16px 16px"><button class="btn primary" data-c="${on(()=>pickFile('.zip',importPunisZip))}">Elegir archivo .zip</button></div></div>`;
+    <div class="actions" style="padding:12px 16px 16px"><button class="btn primary" data-c="${on(()=>pickFile('',importPunisZip))}">Elegir archivo .zip</button>
+      <button class="btn" data-c="${on(()=>pickFile('',importPunisFiles,true))}">Elegir los archivos de la carpeta</button></div>
+    <p class="note" style="padding:0 16px 14px">Sin comprimir: entra a la carpeta del proyecto en Archivos, toca «Seleccionar», luego «Seleccionar todo» y «Abrir».</p></div>`;
 }
 function loadLogo(file){const rd=new FileReader();rd.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,240/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   db.settings.imp=db.settings.imp||{};db.settings.imp.logo=c.toDataURL('image/png');save();render();toast('Logo guardado')};img.onerror=()=>toast('No se pudo leer la imagen.');img.src=rd.result};rd.readAsDataURL(file)}
-function pickFile(accept,fn){const i=document.createElement('input');i.type='file';i.accept=accept;i.onchange=()=>{const f=i.files[0];if(f)fn(f)};i.click()}
+function pickFile(accept,fn,multiple){
+  const i=document.createElement('input');i.type='file';if(accept)i.accept=accept;if(multiple)i.multiple=true;
+  i.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(i);
+  i.addEventListener('change',()=>{const fs=[...(i.files||[])];setTimeout(()=>i.remove(),1000);if(fs.length)fn(multiple?fs:fs[0])});
+  i.click();
+}
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('No se pudo cargar '+src));document.head.appendChild(s)})}
-const XLSX_SRC='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',JSZIP_SRC='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+const XLSX_SRC='vendor/xlsx.full.min.js',JSZIP_SRC='vendor/jszip.min.js';
 
 /* --- importar desde Excel --- */
 async function importExcel(file){
@@ -1056,18 +1063,37 @@ function punisConvert(F,bid,nombre){
   out.formula=rd('FORMULAXL').filter(l=>l.trim()).map(l=>[l.slice(0,3).trim(),l.slice(3,103).trim()]);
   return out;
 }
+let impMsg='';function impStatus(msg,done){impMsg=msg;openModal(()=>`<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-h"><h2 style="flex:1">Importar de PUNIS</h2>${done?`<button class="icon-btn" aria-label="Cerrar" data-c="${on(closeModal)}">✕</button>`:''}</div><div class="sheet-b"><div class="empty" style="text-align:left">${impMsg}</div></div>${done?`<div class="sheet-f"><button class="btn primary" data-c="${on(closeModal)}">Entendido</button></div>`:''}</div>`)}
+async function importPunisFiles(files){
+  /* archivos elegidos directamente de la carpeta de PUNIS (sin .zip) */
+  if(files.length===1&&/\.zip$/i.test(files[0].name))return importPunisZip(files[0]);
+  const dirs={'':files.map(f=>[f.name,{async:()=>f.arrayBuffer().then(b=>new Uint8Array(b)),size:f.size}])};
+  return importPunisDirs(dirs,'la carpeta elegida',files.length);
+}
 async function importPunisZip(file){
   try{
-    if(!window.JSZip){toast('Preparando el lector de .zip…');await loadScript(JSZIP_SRC)}
-    const zip=await JSZip.loadAsync(file),dirs={};
-    zip.forEach((path,e)=>{if(e.dir||/(^|\/)(__MACOSX|\._)/.test(path))return;const i=path.lastIndexOf('/'),d=i<0?'':path.slice(0,i),n=path.slice(i+1);(dirs[d]=dirs[d]||[]).push([n,e])});
-    const cands=Object.entries(dirs).filter(([d,fs])=>fs.some(([n])=>n==='DATOSW')&&fs.some(([n])=>n==='MATERIAL'||n==='SALARIOS'));
-    if(!cands.length){toast('El .zip no contiene carpetas de PUNIS (no encontré los archivos DATOSW y MATERIAL).');return}
+    impStatus('Leyendo «'+esc(file.name)+'»…');
+    const head=new Uint8Array(await file.slice(0,4).arrayBuffer());
+    if(!(head[0]===0x50&&head[1]===0x4b)){impStatus('«'+esc(file.name)+'» no es un archivo .zip. En la app Archivos mantén presionada la carpeta de PUNIS y elige «Comprimir»; luego elige el .zip que se crea. También puedes usar «Elegir los archivos de la carpeta».',true);return}
+    if(/\.(xlsx|xlsm|docx)$/i.test(file.name)){impStatus('«'+esc(file.name)+'» es un archivo de Office, no una carpeta de PUNIS comprimida. Para presupuestos en Excel usa «Importar presupuesto desde Excel».',true);return}
+    if(!window.JSZip)await loadScript(JSZIP_SRC);
+    const zip=await JSZip.loadAsync(file),dirs={};let total=0;
+    zip.forEach((path,e)=>{if(e.dir||/(^|\/)(__MACOSX|\._)/.test(path))return;total++;const i=path.lastIndexOf('/'),d=i<0?'':path.slice(0,i),n=path.slice(i+1);(dirs[d]=dirs[d]||[]).push([n,{async:()=>e.async('uint8array'),size:e._data&&e._data.uncompressedSize}])});
+    return importPunisDirs(dirs,'«'+esc(file.name)+'»',total);
+  }catch(e){impStatus('No se pudo leer el .zip: '+esc(e.message||e)+'. Prueba con «Elegir los archivos de la carpeta».',true)}
+}
+async function importPunisDirs(dirs,label,total){
+  try{
+    const up=n=>String(n).toUpperCase();
+    const cands=Object.entries(dirs).filter(([d,fs])=>fs.some(([n])=>up(n)==='DATOSW')&&fs.some(([n])=>up(n)==='MATERIAL'||up(n)==='SALARIOS'));
+    if(!cands.length){const ds=Object.keys(dirs).map(d=>d||'(raíz)').slice(0,8);
+      impStatus(`En ${label} (${total} archivos) no encontré una carpeta de PUNIS: cada base o proyecto debe tener los archivos <b>DATOSW</b> y <b>MATERIAL</b>, además de los rubros numerados.${ds.length?'<br><br>Carpetas encontradas: '+ds.map(esc).join(', '):''}`,true);return}
     const dec=new TextDecoder('windows-1252');
     const go=async([d,fs])=>{
-      const F={};for(const [n,e] of fs){if(/\.(xlsx?|xlsm|zip|pdf|exe|ico|png|jpg)$/i.test(n)||(e._data&&e._data.uncompressedSize>400000))continue;F[n]=dec.decode(await e.async('uint8array'))}
-      const name=(d.split('/').pop()||file.name.replace(/\.zip$/i,'')).trim(),bid='imp'+Date.now().toString(36);
-      const B=punisConvert(F,bid,name);if(!B.rubros.length){toast('«'+name+'» no tiene rubros.');return}
+      const F={};let k=0;for(const [n,e] of fs){k++;if(k%200===0)impStatus('Leyendo «'+esc(d.split('/').pop()||'carpeta')+'»… '+k+' de '+fs.length+' archivos');
+        if(/\.(xlsx?|xlsm|zip|pdf|exe|ico|png|jpg|txt)$/i.test(n)||(e.size>400000))continue;const t=dec.decode(await e.async());F[n]=t;const U=up(n);if(U!==n&&F[U]==null&&/[a-z]/.test(n)&&!/^\d/.test(n))F[U]=t}
+      const name=(d.split('/').pop()||'').trim()||(F.TITULOPU?lines(F.TITULOPU)[1]||'':'').trim()||'Base importada',bid='imp'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+      const B=punisConvert(F,bid,name);if(!B.rubros.length){impStatus('«'+esc(name)+'» no tiene rubros que pueda leer.',true);return}
       for(const col of ['materiales','equipos','manoObra','rubros'])B[col].forEach(x=>{x.base=bid;db[col].push(x)});
       db.bases[bid]=today();db.basesExt=db.basesExt||{};db.basesExt[bid]={id:bid,nombre:name,corto:name.slice(0,18),rubros:B.rubros.length,fecha:today()};
       const qs=B.items.filter(i=>!i.g),isProj=B.items.some(i=>i.g)||qs.some(i=>i.q!==1);let p=null;
@@ -1083,12 +1109,12 @@ async function importPunisZip(file){
       }
       save();return {name,n:B.rubros.length,p};
     };
-    if(cands.length===1){const r=await go(cands[0]);if(r){render();toast('Importado «'+r.name+'»: '+r.n+' rubros'+(r.p?' y su presupuesto':''));if(r.p){st.tab='pres';st.presId=r.p.id;st.sub=null;render()}}return}
+    if(cands.length===1){impStatus('Importando…');const r=await go(cands[0]);if(r){if(r.p){st.tab='pres';st.presId=r.p.id;st.sub=null}render();impStatus(`Listo: «${esc(r.name)}» con <b>${r.n}</b> rubros${r.p?' y su presupuesto (abierto en pantalla)':'. La encuentras en Rubros, filtrando por esa base'}.`,true)}return}
     const sel=new Set();
     openModal(()=>`<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-h"><h2 style="flex:1">Carpetas de PUNIS en el .zip</h2><button class="icon-btn" aria-label="Cerrar" data-c="${on(closeModal)}">✕</button></div>
       <div class="sheet-b"><div class="list">${cands.map(([d,fs],i)=>`<label class="row" style="grid-template-columns:auto minmax(0,1fr) auto"><input type="checkbox" ${sel.has(i)?'checked':''} data-v="${on((v,el)=>{el.checked?sel.add(i):sel.delete(i)})}"><span class="t1">${esc(d.split('/').pop()||'(raíz)')}</span><span class="muted">${fs.length} archivos</span></label>`).join('')}</div></div>
-      <div class="sheet-f"><button class="btn" data-c="${on(closeModal)}">Cancelar</button><button class="btn primary" data-c="${on(async()=>{if(!sel.size)return;closeModal();let n=0;for(const i of sel){toast('Importando «'+(cands[i][0].split('/').pop())+'»…');const r=await go(cands[i]);if(r)n++}render();toast(n+' carpeta'+(n===1?'':'s')+' importada'+(n===1?'':'s'))})}">Importar seleccionadas</button></div></div>`);
-  }catch(e){toast('No se pudo leer el .zip: '+(e.message||e))}
+      <div class="sheet-f"><button class="btn" data-c="${on(closeModal)}">Cancelar</button><button class="btn primary" data-c="${on(async()=>{if(!sel.size)return;const res=[];for(const i of sel){impStatus('Importando «'+esc(cands[i][0].split('/').pop())+'»…');const r=await go(cands[i]);if(r)res.push(r)}render();impStatus('Listo:<br>'+res.map(r=>`«${esc(r.name)}»: ${r.n} rubros${r.p?' y su presupuesto':''}`).join('<br>'),true)})}">Importar seleccionadas</button></div></div>`);
+  }catch(e){impStatus('No se pudo importar: '+esc(e.message||e),true)}
 }
 /* ---------- cuadro auxiliar de costos de mano de obra (hoja «30. MOBRA» de PUNIS) ---------- */
 const CMO_CATS=['EO E2','EO D2','EO C1','EO C2','EO B3','EO B1','OP C1','OP C2','OP C3','MM C1','MM C3','ST D2','CH C1','CH C2','CH C3'];
