@@ -224,52 +224,47 @@ const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})(
 
 /* ---------- datos de ejemplo ---------- */
 function seed(){
-  const I=(t,cod,desc,unidad,precio,x={})=>({id:uid(),cod,desc,unidad,precio,...x});
-  const eq=[I('eq','EQ-01','Concretera 1 saco','hora',5.00),I('eq','EQ-02','Vibrador de hormigón','hora',3.75),I('eq','EQ-03','Andamio metálico (cuerpo)','hora',0.25),I('eq','EQ-04','Cortadora/dobladora de hierro','hora',1.00)];
-  const mo=[I('mo','MO-01','Peón','hora',4.29,{cat:'E2'}),I('mo','MO-02','Albañil','hora',4.34,{cat:'D2'}),I('mo','MO-03','Fierrero','hora',4.34,{cat:'D2'}),I('mo','MO-04','Pintor','hora',4.34,{cat:'D2'}),I('mo','MO-05','Maestro mayor de ejecución de obras civiles','hora',4.82,{cat:'C1'})];
-  const ma=[I('m','MA-01','Cemento portland tipo GU (saco 50 kg)','saco',8.20),I('m','MA-02','Arena fina','m3',18.00),I('m','MA-03','Ripio triturado','m3',20.00),I('m','MA-04','Agua','m3',1.20),I('m','MA-05','Acero de refuerzo fy=4200 kg/cm²','kg',1.35),I('m','MA-06','Alambre galvanizado #18','kg',2.50),I('m','MA-07','Bloque de hormigón 15×20×40 cm','u',0.45),I('m','MA-08','Pintura látex interior','galón',18.00),I('m','MA-09','Empaste para interiores','kg',0.90)];
-  const tr=[I('t','TR-01','Transporte de material pétreo','m3-km',0.35)];
-  const L=(arr,i,c)=>({ref:arr[i].id,cant:c});
-  const R=(cod,desc,unidad,rend,o)=>({id:uid(),cod,desc,unidad,rend,eq:o.eq||[],mo:o.mo||[],mat:o.mat||[],tr:o.tr||[],esp:o.esp||''});
-  const rub=[
-    R('R-001','Excavación manual en suelo sin clasificar, h=0–2 m','m3',2.00,{mo:[L(mo,0,2),L(mo,4,0.1)]}),
-    R('R-002',"Hormigón simple f'c=210 kg/cm² (incluye vibrado)",'m3',1.00,{eq:[L(eq,0,1),L(eq,1,1)],mo:[L(mo,0,8),L(mo,1,2),L(mo,4,0.5)],mat:[L(ma,0,7.21),L(ma,1,0.65),L(ma,2,0.95),L(ma,3,0.22)],tr:[L(tr,0,16)]}),
-    R('R-003','Acero de refuerzo fy=4200 kg/cm² (corte, doblado y colocación)','kg',0.04,{eq:[L(eq,3,1)],mo:[L(mo,2,1),L(mo,0,1),L(mo,4,0.1)],mat:[L(ma,4,1.05),L(ma,5,0.05)]}),
-    R('R-004','Mampostería de bloque e=15 cm, mortero 1:6','m2',0.80,{eq:[L(eq,2,1)],mo:[L(mo,1,1),L(mo,0,1),L(mo,4,0.1)],mat:[L(ma,6,12.5),L(ma,0,0.15),L(ma,1,0.02),L(ma,3,0.01)]}),
-    R('R-005','Enlucido vertical paleteado fino, mortero 1:4','m2',0.60,{eq:[L(eq,2,1)],mo:[L(mo,1,1),L(mo,0,1),L(mo,4,0.1)],mat:[L(ma,0,0.18),L(ma,1,0.025),L(ma,3,0.01)]}),
-    R('R-006','Pintura látex interior, 2 manos, incluye empaste','m2',0.25,{mo:[L(mo,3,1),L(mo,0,0.5),L(mo,4,0.05)],mat:[L(ma,7,0.06),L(ma,8,0.35)]})
-  ];
-  const it=(i,c)=>({id:uid(),rubroId:rub[i].id,cant:c});
-  const g=t=>({id:uid(),grupo:t});
-  const pres=[{id:uid(),ejemplo:true,nombre:'Vivienda unifamiliar 80 m² (ejemplo)',cliente:'Cliente de ejemplo',ubicacion:'Quito, Pichincha',fecha:today(),indirectos:null,iva:null,
-    items:[g('Movimiento de tierras'),it(0,24),g('Estructura'),it(1,18.5),it(2,1450),g('Mampostería y acabados'),it(3,180),it(4,360),it(5,360)]}];
-  return {v:1,settings:{empresa:'',responsable:'',ciudad:'',iva:15,indirectos:20,herramienta:5},equipos:eq,manoObra:mo,materiales:ma,transporte:tr,rubros:rub,presupuestos:pres};
+  return {v:2,settings:{empresa:'',responsable:'',ciudad:'',iva:15,indirectos:15,herramienta:8},equipos:[],manoObra:[],materiales:[],transporte:[],rubros:[],presupuestos:[],bases:{}};
 }
+/* Datos de ejemplo de la primera versión: se quitan al cargar la base GPM si nadie los usa */
+const OLD_SAMPLE=['Concretera 1 saco','Vibrador de hormigón','Andamio metálico (cuerpo)','Cortadora/dobladora de hierro','Peón','Albañil','Fierrero','Pintor','Maestro mayor de ejecución de obras civiles','Cemento portland tipo GU (saco 50 kg)','Arena fina','Ripio triturado','Agua','Acero de refuerzo fy=4200 kg/cm²','Alambre galvanizado #18','Bloque de hormigón 15×20×40 cm','Pintura látex interior','Empaste para interiores','Transporte de material pétreo',
+  'Excavación manual en suelo sin clasificar, h=0–2 m',"Hormigón simple f'c=210 kg/cm² (incluye vibrado)",'Acero de refuerzo fy=4200 kg/cm² (corte, doblado y colocación)','Mampostería de bloque e=15 cm, mortero 1:6','Enlucido vertical paleteado fino, mortero 1:4','Pintura látex interior, 2 manos, incluye empaste'];
 
 /* ---------- almacenamiento ---------- */
-let storageOK=true;
+let storageOK=true,IDX=null;
 function load(){
   try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&d.rubros)return d}}catch(e){storageOK=false}
   return seed();
 }
 function save(){
+  IDX=null;
   try{localStorage.setItem(KEY,JSON.stringify(db));storageOK=true}catch(e){if(storageOK)toast('No se pudo guardar en este dispositivo. Exporta un respaldo.');storageOK=false}
 }
 let db=load();
+if(!db.bases)db.bases={};
 save();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 /* ---------- cálculos ---------- */
-const byId=(col,id)=>db[col].find(x=>x.id===id);
-function calcRubro(r,ind){
-  const S=db.settings,R=N(r.rend);if(ind==null)ind=S.indirectos;
+const byId=(col,id)=>{if(!IDX)IDX={};let m=IDX[col];if(!m||m.n!==db[col].length||m.a!==db[col]){m=IDX[col]=new Map(db[col].map(x=>[x.id,x]));m.n=db[col].length;m.a=db[col]}return m.get(id)};
+const r5=v=>Math.round((v+Number.EPSILON)*1e5)/1e5;
+function calcRubro(r,ind,ci){
+  const S=db.settings,R0=N(r.rend);
+  if(ind==null){ind=S.indirectos;if(ci===undefined)ci=S.ci||null}
   const o={};
   for(const s of ['eq','mo','mat','tr']){
-    o[s]=(r[s]||[]).map(l=>{const it=byId(SEC[s],l.ref);const A=N(l.cant),B=it?N(it.precio):0,C=A*B;const D=(s==='eq'||s==='mo')?C*R:C;return {l,it,A,B,C,D}});
+    o[s]=(r[s]||[]).map(l=>{const it=byId(SEC[s],l.ref);const A=N(l.cant),B=it?N(it.precio):0,C=A*B;const R=l.rend!=null?N(l.rend):R0;
+      const D=r5((s==='eq'||s==='mo')?C*R:C);return {l,it,A,B,C,R,D}});
   }
+  /* transporte de cada material (tarifa por unidad del material, como en PUNIS) */
+  o.trAuto=o.mat.filter(x=>x.it&&N(x.it.transp)).map(x=>({it:x.it,A:x.A,B:N(x.it.transp),C:x.A*N(x.it.transp),D:r5(x.A*N(x.it.transp)),auto:true}));
   const sum=a=>a.reduce((t,x)=>t+x.D,0);
-  o.moT=sum(o.mo);o.herrP=N(S.herramienta);o.herr=o.moT*o.herrP/100;o.eqT=sum(o.eq)+o.herr;o.matT=sum(o.mat);o.trT=sum(o.tr);
-  o.cd=o.eqT+o.moT+o.matT+o.trT;o.indP=N(ind);o.ind=o.cd*o.indP/100;o.total=o.cd+o.ind;o.pu=r2(o.total);
+  o.moT=r5(sum(o.mo));o.herrP=r.hm!=null&&r.hm!==''?N(r.hm):N(S.herramienta);o.herr=r5(o.moT*o.herrP/100);
+  o.eqT=r5(sum(o.eq)+o.herr);o.matT=r5(sum(o.mat));o.trT=r5(sum(o.tr)+sum(o.trAuto));
+  o.cd=r5(o.eqT+o.moT+o.matT+o.trT);o.indP=N(ind);
+  o.utiP=ci&&N(ci.uti)<=o.indP?N(ci.uti):0;o.indSoloP=r2(o.indP-o.utiP);
+  o.indSolo=r5(o.cd*o.indSoloP/100);o.uti=r5(o.cd*o.utiP/100);o.ind=r5(o.indSolo+o.uti);
+  o.total=r5(o.cd+o.ind);o.pu=Math.round((o.cd+o.indSolo+o.uti+1e-9)*100)/100;
   return o;
 }
 const CI_ITEMS=[['dir','Dirección de obra'],['adm','Administrativos'],['loc','Locales provisionales'],['veh','Vehículos'],['ser','Servicios públicos'],['pro','Promoción'],['gar','Garantías'],['seg','Seguros'],
@@ -292,7 +287,7 @@ function calcPres(p){
   for(const i of p.items){
     if(i.grupo!==undefined){cur={i,isG:true,tot:0};rows.push(cur);continue}
     const r=byId('rubros',i.rubroId);
-    const pu=r?(cache[r.id]??(cache[r.id]=calcRubro(r,ind).pu)):0;
+    const pu=r?(cache[r.id]??(cache[r.id]=calcRubro(r,ind,ciOf(p)).pu)):0;
     const tot=r2(N(i.cant)*pu);sub+=tot;if(cur)cur.tot+=tot;n++;
     rows.push({i,r,pu,tot,n});
   }
@@ -301,7 +296,7 @@ function calcPres(p){
 }
 const rubroUse=id=>db.presupuestos.filter(p=>p.items.some(i=>i.rubroId===id));
 const insUse=(col,id)=>{const s=Object.keys(SEC).find(k=>SEC[k]===col);return db.rubros.filter(r=>(r[s]||[]).some(l=>l.ref===id))};
-function nextCode(col,pre){let m=0;for(const x of db[col]){const k=parseInt(String(x.cod||'').replace(/\D/g,''),10);if(k>m)m=k}return pre+'-'+String(m+1).padStart(col==='rubros'?3:2,'0')}
+function nextCode(col,pre){let m=0;for(const x of db[col]){const c=String(x.cod||'');if(!c.startsWith(pre+'-'))continue;const k=parseInt(c.slice(pre.length+1),10);if(k>m)m=k}return pre+'-'+String(m+1).padStart(col==='rubros'?3:2,'0')}
 
 /* ---------- estado y eventos ---------- */
 const st={tab:'pres',presId:null,rubroId:null,from:null,insTipo:'materiales',qR:'',qI:'',qP:''};
@@ -434,19 +429,20 @@ function viewPres(){
 function newRubroObj(desc){return {id:uid(),cod:nextCode('rubros','R'),desc:desc||'Nuevo rubro',unidad:'u',rend:1,eq:[],mo:[],mat:[],tr:[],esp:''}}
 function viewRubroList(){
   const q=st.qR.toLowerCase();
-  const list=db.rubros.filter(r=>!q||(r.cod+' '+r.desc).toLowerCase().includes(q)).slice().sort((a,b)=>String(a.cod).localeCompare(String(b.cod),'es',{numeric:true}));
-  return `<div class="bar"><div class="grow"><h1>Rubros</h1><div class="muted">Análisis de precios unitarios (APU) · ${fm(N(db.settings.indirectos))} % indirectos</div></div>
+  const all=db.rubros.filter(r=>!q||(r.cod+' '+r.desc+' '+(r.spec||'')).toLowerCase().includes(q)).slice().sort((a,b)=>String(a.desc).localeCompare(String(b.desc),'es',{numeric:true}));
+  const MAX=150,list=all.slice(0,MAX);
+  return `<div class="bar"><div class="grow"><h1>Rubros</h1><div class="muted">${db.rubros.length} análisis de precios unitarios · ${fm(N(db.settings.indirectos))} % indirectos${loadingBase?' · cargando base GPM…':''}</div></div>
     <button class="btn primary" data-c="${on(()=>{const r=newRubroObj();db.rubros.push(r);save();st.rubroId=r.id;render();scrollTo(0,0)})}">+ Nuevo rubro</button></div>
     <div class="search">${ICON_SEARCH}<input class="in" id="q-r" placeholder="Buscar rubro por código o descripción" value="${esc(st.qR)}" data-v="${on(v=>{st.qR=v;render()})}" data-i="${on(v=>{st.qR=v;const pos=v.length;render();const el=document.getElementById('q-r');el.focus();el.setSelectionRange(pos,pos)})}"></div>
     <div class="panel"><div class="list">
-    ${list.map(r=>{const c=calcRubro(r);return `<button class="row" data-c="${on(()=>{st.rubroId=r.id;render();scrollTo(0,0)})}"><span><span class="t1">${esc(r.desc)}</span><br><span class="t2"><span class="code">${esc(r.cod)}</span> · ${esc(r.unidad)} · CD ${money(c.cd)}</span></span><span class="amt">${money(c.pu)} <span class="muted" style="font-weight:500">/${esc(r.unidad)}</span></span></button>`}).join('')||'<div class="empty">No hay rubros que coincidan.</div>'}
+    ${list.map(r=>{const c=calcRubro(r);return `<button class="row" data-c="${on(()=>{st.rubroId=r.id;render();scrollTo(0,0)})}"><span><span class="t1">${esc(r.desc)}</span><br><span class="t2"><span class="code">${esc(r.cod)}</span>${r.spec?' · Esp. '+esc(r.spec):''} · ${esc(r.unidad)} · CD ${money(c.cd)}</span></span><span class="amt">${money(c.pu)} <span class="muted" style="font-weight:500">/${esc(r.unidad)}</span></span></button>`}).join('')||`<div class="empty">${db.rubros.length?'No hay rubros que coincidan.':'Aún no hay rubros. La base GPM se carga automáticamente con conexión a internet.'}</div>`}
+    ${all.length>MAX?`<div class="empty">Se muestran ${MAX} de ${all.length}. Escribe en el buscador para encontrar el resto.</div>`:''}
     </div></div>`;
 }
 function viewRubro(){
   const r=byId('rubros',st.rubroId);if(!r){st.rubroId=null;return viewRubroList()}
   const fromP=st.from&&st.from.presId?byId('presupuestos',st.from.presId):null;
-  const ind=fromP?presInd(fromP):db.settings.indirectos;
-  const c=calcRubro(r,ind);
+  const c=fromP?calcRubro(r,presInd(fromP),ciOf(fromP)):calcRubro(r);
   const set=k=>on(change(v=>{r[k]=v}));
   const goBack=on(()=>{if(st.from){st.tab=st.from.tab;st.presId=st.from.presId;st.from=null}st.rubroId=null;render()});
   const sec=(s,title,head)=>{
@@ -454,29 +450,35 @@ function viewRubro(){
     const lines=c[s].map((x,idx)=>`<tr><td class="desc">${x.it?esc(x.it.desc):'<span class="muted">Insumo eliminado</span>'}${s==='mat'||s==='tr'?` <span class="muted">(${esc(x.it?x.it.unidad:'')})</span>`:''}</td>
       <td style="width:110px"><input class="cell n" inputmode="decimal" aria-label="Cantidad" value="${fq(x.A)}" data-v="${on(change(v=>{x.l.cant=N(v)}))}"></td>
       <td style="width:120px"><input class="cell n" inputmode="decimal" aria-label="${esc(TIPO[col].precio)}" value="${fm(x.B)}" title="Cambia el precio del insumo en todos los rubros" data-v="${on(change(v=>{if(x.it)x.it.precio=N(v)}))}"></td>
-      <td class="num">${fm(x.C,4)}</td>${hasR?`<td class="num">${fq(N(r.rend))}</td>`:''}<td class="num"><b>${fm(x.D,4)}</b></td>
+      <td class="num">${fm(x.C,4)}</td>${hasR?`<td style="width:110px"><input class="cell n" inputmode="decimal" aria-label="Rendimiento" value="${fm(x.R,5).replace(/0+$/,'').replace(/[,.]$/,'')}" data-v="${on(change(v=>{const n=N(v);if(n===N(r.rend))delete x.l.rend;else x.l.rend=n}))}"></td>`:''}<td class="num"><b>${fm(x.D,5)}</b></td>
       <td><button class="icon-btn del" aria-label="Quitar" data-c="${on(()=>{r[s].splice(idx,1);save();render()})}">✕</button></td></tr>`).join('');
-    const herr=s==='eq'?`<tr><td class="desc">Herramienta menor (${fm(c.herrP)} % de M.O.)</td><td></td><td></td><td></td><td></td><td class="num"><b>${fm(c.herr,4)}</b></td><td></td></tr>`:'';
+    const herr=s==='eq'?`<tr><td class="desc">Herramienta menor (${fm(c.herrP)} % de M.O.)</td><td></td><td></td><td></td><td></td><td class="num"><b>${fm(c.herr,5)}</b></td><td></td></tr>`
+      :s==='tr'?c.trAuto.map(x=>`<tr><td class="desc">${esc(x.it.desc)} <span class="muted">(${esc(x.it.unidad)})</span></td><td class="num">${fq(x.A)}</td>
+        <td style="width:120px"><input class="cell n" inputmode="decimal" aria-label="Tarifa de transporte" value="${fm(x.B,4)}" title="Tarifa de transporte del material" data-v="${on(change(v=>{x.it.transp=N(v)}))}"></td>
+        <td class="num">${fm(x.C,4)}</td><td class="num"><b>${fm(x.D,5)}</b></td><td class="muted" style="font-size:.75rem">material</td></tr>`).join(''):'';
     const tot=s==='eq'?c.eqT:s==='mo'?c.moT:s==='mat'?c.matT:c.trT;
     return `<div class="panel"><div class="panel-h"><h2>${title}</h2><button class="btn small" data-c="${on(()=>addLine(r,s))}">+ Agregar</button></div>
       <div class="tbl"><table class="t"><thead><tr>${head.map((h,i)=>`<th class="${i?'num':''}">${h}</th>`).join('')}<th></th></tr></thead>
       <tbody>${lines}${herr}${!lines&&!herr?`<tr><td colspan="${head.length+1}" class="empty">Sin ${TIPO[col].label.toLowerCase()}.</td></tr>`:''}</tbody>
-      <tfoot><tr><td colspan="${head.length-1}">Subtotal ${title.toLowerCase()}</td><td class="num">${fm(tot,4)}</td><td></td></tr></tfoot></table></div></div>`;
+      <tfoot><tr><td colspan="${head.length-1}">Subtotal ${title.toLowerCase()}</td><td class="num">${fm(tot,5)}</td><td></td></tr></tfoot></table></div></div>`;
   };
   const used=rubroUse(r.id);
   return `<div><button class="back" data-c="${goBack}">‹ ${st.from?'Volver al presupuesto':'Rubros'}</button></div>
   <div class="bar"><div class="grow"><h1>${esc(r.desc)}</h1><div class="muted"><span class="code">${esc(r.cod)}</span> · Unidad: ${esc(r.unidad)}${used.length?` · Usado en ${used.length} presupuesto${used.length>1?'s':''}`:''}</div></div>
     <div class="actions">
       <button class="btn" data-c="${on(()=>printRubros([r],fromP))}">Imprimir / PDF</button>
-      <button class="btn" data-c="${on(()=>{const cp=JSON.parse(JSON.stringify(r));cp.id=uid();cp.cod=nextCode('rubros','R');cp.desc=r.desc+' (copia)';db.rubros.push(cp);save();st.rubroId=cp.id;render();toast('Rubro duplicado')})}">Duplicar</button>
+      <button class="btn" data-c="${on(()=>{const cp=JSON.parse(JSON.stringify(r));cp.id=uid();delete cp.base;cp.cod=nextCode('rubros','R');cp.desc=r.desc+' (copia)';db.rubros.push(cp);save();st.rubroId=cp.id;render();toast('Rubro duplicado')})}">Duplicar</button>
       <button class="btn danger" data-c="${on(()=>{if(used.length){toast('Quita este rubro de '+used.map(p=>'«'+p.nombre+'»').join(', ')+' antes de eliminarlo.');return}ask('¿Eliminar el rubro «'+r.desc+'»?','Eliminar',()=>{db.rubros=db.rubros.filter(x=>x!==r);save();st.rubroId=null;render();toast('Rubro eliminado')})})}">Eliminar</button>
     </div></div>
   <div class="panel"><div class="form">
     <div class="field"><label for="r-c">Código</label><input id="r-c" class="in" value="${esc(r.cod)}" data-v="${set('cod')}"></div>
     <div class="field wide"><label for="r-d">Descripción del rubro</label><input id="r-d" class="in" value="${esc(r.desc)}" data-v="${set('desc')}"></div>
     <div class="field"><label for="r-u">Unidad</label><input id="r-u" class="in" list="units" value="${esc(r.unidad)}" data-v="${set('unidad')}"></div>
-    <div class="field"><label for="r-r">Rendimiento R (horas por ${esc(r.unidad)})</label><input id="r-r" class="in" inputmode="decimal" value="${fq(N(r.rend))}" data-v="${on(change(v=>{r.rend=N(v)}))}"></div>
-    <div class="field wide"><label for="r-e">Especificaciones / notas</label><input id="r-e" class="in" value="${esc(r.esp)}" placeholder="Opcional" data-v="${set('esp')}"></div>
+    <div class="field"><label for="r-r">Rendimiento R general (h/${esc(r.unidad)})</label><input id="r-r" class="in" inputmode="decimal" value="${fm(N(r.rend),5).replace(/0+$/,'').replace(/[,.]$/,'')}" data-v="${on(change(v=>{r.rend=N(v)}))}"></div>
+    <div class="field"><label for="r-h">Herramienta menor % M.O.</label><input id="r-h" class="in" inputmode="decimal" placeholder="${fm(N(db.settings.herramienta))} (general)" value="${r.hm==null||r.hm===''?'':fm(N(r.hm))}" data-v="${on(change(v=>{if(v.trim()==='')delete r.hm;else r.hm=N(v)}))}"></div>
+    <div class="field"><label for="r-s">Especificación técnica</label><input id="r-s" class="in" value="${esc(r.spec||'')}" placeholder="Ej. 308.2 (1)" data-v="${set('spec')}"></div>
+    <div class="field"><label for="r-p">Código CPC</label><input id="r-p" class="in" inputmode="numeric" value="${esc(r.cpc||'')}" data-v="${set('cpc')}"></div>
+    <div class="field wide"><label for="r-e">Notas</label><input id="r-e" class="in" value="${esc(r.esp||'')}" placeholder="Opcional" data-v="${set('esp')}"></div>
   </div></div>
   <datalist id="units">${['u','m','m2','m3','kg','ml','gl','global','punto','km','m3-km','hora','día','saco','galón','lb','qq','par','juego'].map(u=>`<option value="${u}">`).join('')}</datalist>
   ${sec('eq','Equipos',['Descripción','Cantidad A','Tarifa B','Costo hora C=A×B','Rendim. R','Costo D=C×R'])}
@@ -484,9 +486,10 @@ function viewRubro(){
   ${sec('mat','Materiales',['Descripción','Cantidad A','Precio unit. B','Costo C=A×B','Costo'])}
   ${sec('tr','Transporte',['Descripción','Cantidad A','Tarifa B','Costo C=A×B','Costo'])}
   <div class="panel"><div class="totals">
-    <span class="k">Costo directo (M+N+O+P)</span><span class="v">${money(c.cd)}</span>
-    <span class="k">Indirectos y utilidad ${fm(c.indP)} %</span><span class="v">${money(c.ind)}</span>
-    <span class="k">Costo total del rubro</span><span class="v">${fm(c.total,4)}</span>
+    <span class="k">Costo directo (M+N+O+P)</span><span class="v">${fm(c.cd,5)}</span>
+    ${c.utiP?`<span class="k">Indirectos ${fm(c.indSoloP)} %</span><span class="v">${fm(c.indSolo,5)}</span><span class="k">Utilidad ${fm(c.utiP)} %</span><span class="v">${fm(c.uti,5)}</span>`
+      :`<span class="k">Indirectos y utilidad ${fm(c.indP)} %</span><span class="v">${fm(c.ind,5)}</span>`}
+    <span class="k">Costo total del rubro</span><span class="v">${fm(c.total,5)}</span>
     <span class="k grand">Precio unitario</span><span class="v grand">${money(c.pu)}</span>
   </div></div>
   <p class="note">El precio no incluye IVA. Cambiar una tarifa o precio aquí actualiza ese insumo en todos los rubros y presupuestos.${fromP?' Indirectos tomados del presupuesto «'+esc(fromP.nombre)+'».':''}</p>`;
@@ -501,13 +504,14 @@ function addLine(r,s){
 
 function viewInsumos(){
   const col=st.insTipo,T=TIPO[col];const q=st.qI.toLowerCase();
-  const list=db[col].filter(x=>!q||(x.cod+' '+x.desc).toLowerCase().includes(q));
+  const all=db[col].filter(x=>!q||(x.cod+' '+x.desc).toLowerCase().includes(q));const list=all.slice(0,200);
   const rows=list.map(x=>{const n=insUse(col,x.id).length;return `<tr>
     <td style="width:110px"><input class="cell" aria-label="Código" value="${esc(x.cod)}" data-v="${on(change(v=>{x.cod=v}))}"></td>
     <td class="desc"><input class="cell" aria-label="Descripción" value="${esc(x.desc)}" data-v="${on(change(v=>{x.desc=v}))}"></td>
     ${col==='manoObra'?`<td style="width:90px"><input class="cell" aria-label="Categoría" value="${esc(x.cat||'')}" data-v="${on(change(v=>{x.cat=v}))}"></td>`:''}
     <td style="width:110px">${T.fixedUnit?'<span class="muted">hora</span>':`<input class="cell" list="units2" aria-label="Unidad" value="${esc(x.unidad)}" data-v="${on(change(v=>{x.unidad=v}))}">`}</td>
     <td style="width:130px"><input class="cell n" inputmode="decimal" aria-label="${esc(T.precio)}" value="${fm(N(x.precio),N(x.precio)%0.01?4:2)}" data-v="${on(change(v=>{x.precio=N(v)}))}"></td>
+    ${col==='materiales'?`<td style="width:120px"><input class="cell n" inputmode="decimal" aria-label="Transporte por unidad" value="${N(x.transp)?fm(N(x.transp),4):''}" placeholder="—" data-v="${on(change(v=>{const t=N(v);if(t)x.transp=t;else delete x.transp}))}"></td>`:''}
     <td class="num muted">${n?n+' rubro'+(n>1?'s':''):'—'}</td>
     <td><button class="icon-btn del" aria-label="Eliminar" data-c="${on(()=>{if(n){toast('Está en '+n+' rubro'+(n>1?'s':'')+'. Quítalo de ellos antes de eliminarlo.');return}ask('¿Eliminar «'+x.desc+'»?','Eliminar',()=>{db[col]=db[col].filter(y=>y!==x);save();render()})})}">✕</button></td></tr>`}).join('');
   return `<div class="bar"><div class="grow"><h1>Insumos</h1><div class="muted">Precios base. Al cambiarlos se recalculan rubros y presupuestos.</div></div>
@@ -515,9 +519,9 @@ function viewInsumos(){
   <div class="seg" role="group" aria-label="Tipo de insumo">${Object.keys(TIPO).map(k=>`<button aria-pressed="${k===col}" data-c="${on(()=>{st.insTipo=k;render()})}">${TIPO[k].label} <span class="muted">${db[k].length}</span></button>`).join('')}</div>
   <div class="search">${ICON_SEARCH}<input class="in" id="q-i" placeholder="Buscar en ${esc(T.label.toLowerCase())}" value="${esc(st.qI)}" data-i="${on(v=>{st.qI=v;const pos=v.length;render();const el=document.getElementById('q-i');el.focus();el.setSelectionRange(pos,pos)})}"></div>
   <datalist id="units2">${['u','m','m2','m3','kg','lb','qq','saco','galón','litro','m3-km','km','viaje','global','rollo','plancha','par'].map(u=>`<option value="${u}">`).join('')}</datalist>
-  <div class="panel"><div class="tbl"><table class="t"><thead><tr><th>Código</th><th>Descripción</th>${col==='manoObra'?'<th>Categoría</th>':''}<th>Unidad</th><th class="num">${esc(T.precio)}</th><th class="num">Uso</th><th></th></tr></thead>
-  <tbody>${rows||`<tr><td colspan="7" class="empty">Sin ${esc(T.label.toLowerCase())}.</td></tr>`}</tbody></table></div></div>
-  ${col==='manoObra'?'<p class="note">Los jornales de ejemplo son referenciales. Actualízalos con la tabla salarial vigente (costo horario con cargas sociales).</p>':''}`;
+  <div class="panel"><div class="tbl"><table class="t"><thead><tr><th>Código</th><th>Descripción</th>${col==='manoObra'?'<th>Categoría</th>':''}<th>Unidad</th><th class="num">${esc(T.precio)}</th>${col==='materiales'?'<th class="num">Transp. $/u</th>':''}<th class="num">Uso</th><th></th></tr></thead>
+  <tbody>${rows||`<tr><td colspan="8" class="empty">Sin ${esc(T.label.toLowerCase())}.</td></tr>`}</tbody></table></div>${all.length>list.length?`<div class="empty">Se muestran ${list.length} de ${all.length}. Usa el buscador para ver el resto.</div>`:''}</div>
+  ${col==='manoObra'?'<p class="note">Los jornales son costo por hora. Actualízalos con la tabla salarial vigente de la Contraloría.</p>':''}${col==='materiales'?'<p class="note">Transp. $/u es la tarifa de transporte por unidad del material. Se suma sola en la sección Transporte de cada rubro que use ese material.</p>':''}`;
 }
 
 function viewAjustes(){
@@ -536,13 +540,20 @@ function viewAjustes(){
     <div class="field"><label for="s-h">Herramienta menor % de M.O.</label><input id="s-h" class="in" inputmode="decimal" value="${fm(N(S.herramienta))}" data-v="${setS('herramienta',1)}"></div>
     <div class="field"><label for="s-v">IVA %</label><input id="s-v" class="in" inputmode="decimal" value="${fm(N(S.iva))}" data-v="${setS('iva',1)}"></div>
   </div></div>
+  <div class="panel"><div class="panel-h"><h2>Base de datos de precios</h2></div>
+    <div class="form" style="grid-template-columns:1fr">
+      ${db.bases.gpm2019?`<p style="margin:0"><b>GPM Manabí · junio 2019</b> <span class="pill ex">Cargada</span><br><span class="note">${db.rubros.filter(r=>r.base==='gpm2019').length} rubros, ${db.materiales.filter(x=>x.base==='gpm2019').length} materiales, ${db.equipos.filter(x=>x.base==='gpm2019').length} equipos y ${db.manoObra.filter(x=>x.base==='gpm2019').length} categorías de mano de obra, importados del PUNIS. Cargada el ${esc(db.bases.gpm2019)}.</span></p>`
+        :`<p style="margin:0">${loadingBase?'Cargando la base GPM Manabí 2019…':'La base GPM Manabí 2019 no se ha cargado todavía. Necesitas conexión a internet la primera vez.'}</p>`}
+      <div class="actions">
+        <button class="btn" data-c="${on(()=>ask(db.bases.gpm2019?'¿Restaurar la base GPM 2019? Los rubros e insumos de la base vuelven a sus valores originales. Lo que creaste tú no se toca.':'¿Cargar la base GPM 2019?','Cargar base',()=>loadBase(true),false))}">${db.bases.gpm2019?'Restaurar valores originales de la base':'Cargar base GPM 2019'}</button>
+      </div>
+    </div></div>
   <div class="panel"><div class="panel-h"><h2>Respaldo</h2></div>
     <div class="form" style="grid-template-columns:1fr">
       <p class="note" style="margin:0">Los datos se guardan solo en este dispositivo. Exporta un respaldo con frecuencia y úsalo para pasar tus datos del iPad al iPhone.</p>
       <div class="actions">
         <button class="btn primary" data-c="${on(exportJSON)}">Exportar respaldo</button>
         <button class="btn" data-c="${on(()=>document.getElementById('importFile').click())}">Importar respaldo</button>
-        <button class="btn" data-c="${on(()=>ask('¿Agregar de nuevo los datos de ejemplo? Tus datos no se borran.','Agregar ejemplo',()=>{const s=seed();for(const k of ['equipos','manoObra','materiales','transporte','rubros','presupuestos'])db[k].push(...s[k]);save();render();toast('Datos de ejemplo agregados')},false))}">Agregar datos de ejemplo</button>
         <button class="btn danger" data-c="${on(()=>ask('¿Borrar todos los datos de este dispositivo? No se puede deshacer.','Borrar todo',()=>{const s=seed();db={...s,settings:db.settings,equipos:[],manoObra:[],materiales:[],transporte:[],rubros:[],presupuestos:[]};save();render();toast('Datos borrados')}))}">Borrar todo</button>
       </div>
     </div></div>
@@ -605,19 +616,19 @@ function printAPUs(p){
   printRubros(rs,p);
 }
 function printRubros(rs,p){
-  const ind=p?presInd(p):db.settings.indirectos;
-  doPrint(rs.map(r=>{const c=calcRubro(r,ind);
+  doPrint(rs.map(r=>{const c=p?calcRubro(r,presInd(p),ciOf(p)):calcRubro(r);
     const tb=(s,t,head)=>{const hasR=s==='eq'||s==='mo';const tot=s==='eq'?c.eqT:s==='mo'?c.moT:s==='mat'?c.matT:c.trT;
-      const lines=c[s].map(x=>`<tr><td>${esc(x.it?x.it.desc:'')}</td>${!hasR?`<td>${esc(x.it?x.it.unidad:'')}</td>`:''}<td class="num">${fq(x.A)}</td><td class="num">${fm(x.B,4)}</td>${hasR?`<td class="num">${fm(x.C,4)}</td><td class="num">${fq(N(r.rend))}</td>`:''}<td class="num">${fm(x.D,4)}</td></tr>`).join('')
-        +(s==='eq'?`<tr><td>Herramienta menor ${fm(c.herrP)} % M.O.</td><td></td><td></td><td></td><td></td><td class="num">${fm(c.herr,4)}</td></tr>`:'');
-      return `<table class="p"><thead><tr><th colspan="${head.length}">${t}</th></tr><tr>${head.map((h,i)=>`<th class="${i?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${lines}<tr class="sub"><td colspan="${head.length-1}">Subtotal</td><td class="num">${fm(tot,4)}</td></tr></tbody></table>`};
+      const lines=c[s].map(x=>`<tr><td>${esc(x.it?x.it.desc:'')}</td>${!hasR?`<td>${esc(x.it?x.it.unidad:'')}</td>`:''}<td class="num">${fq(x.A)}</td><td class="num">${fm(x.B,4)}</td>${hasR?`<td class="num">${fm(x.C,4)}</td><td class="num">${fm(x.R,5)}</td>`:''}<td class="num">${fm(x.D,5)}</td></tr>`).join('')
+        +(s==='tr'?c.trAuto.map(x=>`<tr><td>${esc(x.it.desc)}</td><td>${esc(x.it.unidad)}</td><td class="num">${fq(x.A)}</td><td class="num">${fm(x.B,4)}</td><td class="num">${fm(x.D,5)}</td></tr>`).join(''):'')
+        +(s==='eq'?`<tr><td>Herramienta menor ${fm(c.herrP)} % M.O.</td><td></td><td></td><td></td><td></td><td class="num">${fm(c.herr,5)}</td></tr>`:'');
+      return `<table class="p"><thead><tr><th colspan="${head.length}">${t}</th></tr><tr>${head.map((h,i)=>`<th class="${i?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${lines}<tr class="sub"><td colspan="${head.length-1}">Subtotal ${{eq:'M',mo:'N',mat:'O',tr:'P'}[s]}</td><td class="num">${fm(tot,5)}</td></tr></tbody></table>`};
     return `<div class="pg">${headHTML('Análisis de precios unitarios',p)}
-    <div class="pm"><b>Rubro:</b><span>${esc(r.cod)} · ${esc(r.desc)}</span><b>Unidad:</b><span>${esc(r.unidad)}</span>${r.esp?`<b>Especif.:</b><span style="grid-column:span 3">${esc(r.esp)}</span>`:''}</div>
+    <div class="pm"><b>Rubro:</b><span>${esc(r.cod)} · ${esc(r.desc)}</span><b>Unidad:</b><span>${esc(r.unidad)}</span>${r.spec?`<b>Especif.:</b><span>${esc(r.spec)}</span>`:''}${r.cpc?`<b>CPC:</b><span>${esc(r.cpc)}</span>`:''}${r.esp?`<b>Notas:</b><span style="grid-column:span 3">${esc(r.esp)}</span>`:''}</div>
     ${tb('eq','Equipos',['Descripción','Cantidad A','Tarifa B','Costo hora C','Rendim. R','Costo D=C×R'])}
     ${tb('mo','Mano de obra',['Descripción','Cantidad A','Jornal/h B','Costo hora C','Rendim. R','Costo D=C×R'])}
     ${tb('mat','Materiales',['Descripción','Unidad','Cantidad A','Precio unit. B','Costo C=A×B'])}
     ${tb('tr','Transporte',['Descripción','Unidad','Cantidad A','Tarifa B','Costo C=A×B'])}
-    <table class="ptot"><tr><td>Costo directo</td><td class="num">${fm(c.cd,4)}</td></tr><tr><td>Indirectos y utilidad ${fm(c.indP)} %</td><td class="num">${fm(c.ind,4)}</td></tr><tr><td>Costo total del rubro</td><td class="num">${fm(c.total,4)}</td></tr><tr><td><b>Valor ofertado</b></td><td class="num"><b>${money(c.pu)}</b></td></tr></table>
+    <table class="ptot"><tr><td>Total costo directo (M+N+O+P)</td><td class="num">${fm(c.cd,5)}</td></tr>${c.utiP?`<tr><td>Indirectos ${fm(c.indSoloP)} %</td><td class="num">${fm(c.indSolo,5)}</td></tr><tr><td>Utilidad ${fm(c.utiP)} %</td><td class="num">${fm(c.uti,5)}</td></tr>`:`<tr><td>Indirectos y utilidad ${fm(c.indP)} %</td><td class="num">${fm(c.ind,5)}</td></tr>`}<tr><td>Costo total del rubro</td><td class="num">${fm(c.total,5)}</td></tr><tr><td><b>Valor ofertado</b></td><td class="num"><b>${money(c.pu)}</b></td></tr></table>
     <div class="pnote">Estos precios no incluyen IVA.</div>${signHTML()}</div>`}).join(''));
 }
 function enLetras(v){
@@ -634,8 +645,44 @@ function enLetras(v){
   const t=big(ent);return (t.charAt(0).toUpperCase()+t.slice(1))+' con '+String(cts).padStart(2,'0')+'/100 dólares';
 }
 
+/* ---------- base de datos GPM (PUNIS) ---------- */
+let loadingBase=false;
+async function loadBase(force){
+  if(loadingBase)return;loadingBase=true;render();
+  try{
+    const res=await fetch('bases/gpm-2019.json',{cache:'no-cache'});if(!res.ok)throw new Error(res.status);
+    const B=await res.json();importBase(B,force);
+    toast(force?'Base GPM 2019 restaurada':'Base GPM 2019 cargada: '+B.rubros.length+' rubros');
+  }catch(e){toast('No se pudo cargar la base GPM. Revisa la conexión e inténtalo en Ajustes.')}
+  loadingBase=false;render();
+}
+function importBase(B,force){
+  const first=!db.bases[B.id];
+  if(first){
+    /* quitar los datos de ejemplo de la primera versión que nadie esté usando */
+    const sample=new Set(OLD_SAMPLE);
+    db.presupuestos=db.presupuestos.filter(p=>!p.ejemplo);
+    const usedR=new Set();db.presupuestos.forEach(p=>p.items.forEach(i=>i.rubroId&&usedR.add(i.rubroId)));
+    db.rubros=db.rubros.filter(r=>!(sample.has(r.desc)&&!usedR.has(r.id)));
+    for(const [s,col] of Object.entries(SEC)){const used=new Set();db.rubros.forEach(r=>(r[s]||[]).forEach(l=>used.add(l.ref)));db[col]=db[col].filter(x=>!(sample.has(x.desc)&&!used.has(x.id)))}
+  }
+  for(const col of ['materiales','equipos','manoObra','rubros']){
+    const ix=new Map(db[col].map((x,i)=>[x.id,i]));
+    for(const x of B[col]||[]){const o={...JSON.parse(JSON.stringify(x)),base:B.id};
+      if(ix.has(x.id)){if(force)db[col][ix.get(x.id)]=o}else db[col].push(o)}
+  }
+  if(first&&!db.settings.ci&&B.ci){db.settings.ci={...B.ci};db.settings.indirectos=ciSum(B.ci)}
+  if(first&&!db.presupuestos.length){
+    const it=(n,c)=>({id:uid(),rubroId:'g-r-'+n,cant:c}),g=t=>({id:uid(),grupo:t});
+    db.presupuestos.push({id:uid(),ejemplo:true,nombre:'Mejoramiento vial 1 km (ejemplo)',cliente:'Cliente de ejemplo',ubicacion:'Portoviejo, Manabí',fecha:today(),indirectos:null,iva:null,
+      items:[g('Obras preliminares'),it(366,7000),it(115,0.7),g('Movimiento de tierras'),it(157,650),g('Estructura del pavimento'),it(413,1400),g('Obras de arte y señalización'),it(4,1250),it(391,6)]});
+  }
+  db.bases[B.id]=today();IDX=null;save();
+}
+
 /* ---------- arranque ---------- */
 render();
+if(!db.bases.gpm2019)loadBase(false);
 if('serviceWorker' in navigator&&!inFrame&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 })();
 </script>
