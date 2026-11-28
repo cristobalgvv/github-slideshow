@@ -85,6 +85,19 @@ main{min-width:0;padding-block:calc(22px + env(safe-area-inset-top,0px)) 40px;pa
 .field.wide{grid-column:1/-1}
 .field label{font-size:.75rem;font-weight:600;color:var(--muted);letter-spacing:.02em}
 input.in,select.in,textarea.in{width:100%;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--sunken);min-width:0}
+input[type="date"].in{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-height:43px;line-height:1.3;text-align:left}
+input[type="date"].in::-webkit-date-and-time-value{text-align:left;margin:0}
+.field>*{min-width:0}
+.combo{display:flex;gap:6px;min-width:0}
+.combo input{flex:1 1 auto;min-width:0}
+.combo .btn{flex:none;min-height:43px;padding:8px 12px}
+input.in[readonly]{cursor:pointer}
+.ci-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:2px 20px;padding:10px 16px}
+.ci-row{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
+.ci-row label{font-size:.9rem}
+.ci-row input{text-align:right}
+.ci-tot{display:flex;justify-content:space-between;align-items:baseline;padding:12px 16px;border-top:1px solid var(--line);font-weight:650}
+.ci-tot b{font-size:1.3rem;color:var(--total);font-variant-numeric:tabular-nums}
 input.in:focus,select.in:focus{background:var(--surface);border-color:var(--accent);outline:none}
 input.cell{width:100%;min-width:64px;font-size:16px;padding:6px 8px;border:1px solid transparent;border-radius:6px;background:transparent}
 input.cell:hover{border-color:var(--line)}
@@ -259,6 +272,19 @@ function calcRubro(r,ind){
   o.cd=o.eqT+o.moT+o.matT+o.trT;o.indP=N(ind);o.ind=o.cd*o.indP/100;o.total=o.cd+o.ind;o.pu=r2(o.total);
   return o;
 }
+const CI_ITEMS=[['dir','Dirección de obra'],['adm','Administrativos'],['loc','Locales provisionales'],['veh','Vehículos'],['ser','Servicios públicos'],['pro','Promoción'],['gar','Garantías'],['seg','Seguros'],
+  ['fin','Costos financieros'],['tim','Timbres municipales'],['sso','Gestión de salud y seguridad ocupacional'],['fis','Fiscalización'],['ir','Impuesto a la renta'],['l153','Ley 153'],['art10','Art. 10 Ley de Contratación Pública'],['otr','Otros'],['uti','Utilidad']];
+const ciSum=ci=>ci?r2(CI_ITEMS.reduce((t,[k])=>t+N(ci[k]),0)):0;
+const ciOf=p=>(p&&p.ci&&p.indirectos!=null)?p.ci:(p&&p.indirectos!=null?null:db.settings.ci||null);
+function ciModal(title,ci,onSave){
+  const d={};CI_ITEMS.forEach(([k])=>d[k]=ci?N(ci[k]):0);
+  const upd=()=>{const el=document.getElementById('ci-total');if(el)el.textContent=fm(ciSum(d))+' %'};
+  openModal(()=>`<div class="sheet" role="dialog" aria-modal="true" style="max-width:720px">
+    <div class="sheet-h"><h2 style="flex:1">${esc(title)}</h2><button class="icon-btn" aria-label="Cerrar" data-c="${on(closeModal)}">✕</button></div>
+    <div class="sheet-b"><div class="ci-grid">${CI_ITEMS.map(([k,l])=>`<div class="ci-row"><label for="ci-${k}">${esc(l)}</label><input id="ci-${k}" class="in" inputmode="decimal" value="${d[k]?fm(d[k]):''}" placeholder="0,00" data-i="${on(v=>{d[k]=N(v);upd()})}"></div>`).join('')}</div></div>
+    <div class="ci-tot"><span>Total costos indirectos y utilidad</span><b id="ci-total">${fm(ciSum(d))} %</b></div>
+    <div class="sheet-f">${ci?`<button class="btn danger" style="margin-right:auto" data-c="${on(()=>{closeModal();onSave(null)})}">Quitar desglose</button>`:''}<button class="btn" data-c="${on(closeModal)}">Cancelar</button><button class="btn primary" data-c="${on(()=>{document.activeElement&&document.activeElement.blur();closeModal();onSave(ciSum(d)>0?{...d}:null)})}">Guardar</button></div></div>`);
+}
 const presInd=p=>p.indirectos==null||p.indirectos===''?N(db.settings.indirectos):N(p.indirectos);
 const presIva=p=>p.iva==null||p.iva===''?N(db.settings.iva):N(p.iva);
 function calcPres(p){
@@ -362,6 +388,7 @@ function viewPres(){
   const c=calcPres(p);
   const set=k=>on(change(v=>{p[k]=v}));
   const setN=k=>on(change(v=>{p[k]=v.trim()===''?null:N(v)}));
+  const openCI=on(()=>ciModal('Costos indirectos · '+(p.nombre||'presupuesto'),p.ci&&p.indirectos!=null?p.ci:(p.indirectos==null?db.settings.ci:null),ci=>{if(ci){p.ci=ci;p.indirectos=ciSum(ci)}else{delete p.ci}save();render();toast(ci?'Indirectos: '+fm(ciSum(ci))+' %':'Desglose quitado')}));
   const move=(idx,d)=>on(()=>{const j=idx+d;if(j<0||j>=p.items.length)return;[p.items[idx],p.items[j]]=[p.items[j],p.items[idx]];save();render()});
   const rows=c.rows.map((row,idx)=>{
     const tools=`<td style="white-space:nowrap;text-align:right"><button class="icon-btn" aria-label="Subir" data-c="${move(idx,-1)}">↑</button><button class="icon-btn" aria-label="Bajar" data-c="${move(idx,1)}">↓</button><button class="icon-btn del" aria-label="Quitar" data-c="${on(()=>{p.items.splice(idx,1);save();render()})}">✕</button></td>`;
@@ -388,8 +415,10 @@ function viewPres(){
       <div class="field"><label for="p-c">Cliente / entidad contratante</label><input id="p-c" class="in" value="${esc(p.cliente)}" data-v="${set('cliente')}"></div>
       <div class="field"><label for="p-u">Ubicación</label><input id="p-u" class="in" value="${esc(p.ubicacion)}" data-v="${set('ubicacion')}"></div>
       <div class="field"><label for="p-f">Fecha</label><input id="p-f" type="date" class="in" value="${esc(p.fecha)}" data-v="${set('fecha')}"></div>
-      <div class="field"><label for="p-i">Indirectos y utilidad %</label><input id="p-i" class="in" inputmode="decimal" placeholder="${fm(N(db.settings.indirectos))} (general)" value="${p.indirectos==null?'':fm(p.indirectos)}" data-v="${setN('indirectos')}"></div>
-      <div class="field"><label for="p-v">IVA %</label><input id="p-v" class="in" inputmode="decimal" placeholder="${fm(N(db.settings.iva))} (general)" value="${p.iva==null?'':fm(p.iva)}" data-v="${setN('iva')}"></div>
+      <div class="field"><label for="p-i">Indirectos y utilidad %</label><div class="combo">${p.ci&&p.indirectos!=null
+        ?`<input id="p-i" class="in" readonly value="${fm(p.indirectos)}" data-c="${openCI}">`
+        :`<input id="p-i" class="in" inputmode="decimal" placeholder="${fm(N(db.settings.indirectos))}" value="${p.indirectos==null?'':fm(p.indirectos)}" data-v="${on(change(v=>{p.indirectos=v.trim()===''?null:N(v);delete p.ci}))}">`}<button class="btn" data-c="${openCI}">Desglose</button></div></div>
+      <div class="field"><label for="p-v">IVA %</label><input id="p-v" class="in" inputmode="decimal" placeholder="${fm(N(db.settings.iva))}" value="${p.iva==null?'':fm(p.iva)}" data-v="${setN('iva')}"></div>
     </div>
     <div class="kpis"><div class="kpi"><span>Subtotal</span><b>${money(c.sub)}</b></div><div class="kpi"><span>IVA ${fm(c.ivaP)} %</span><b>${money(c.iva)}</b></div><div class="kpi main"><span>Total</span><b>${money(c.total)}</b></div></div>
   </div>
@@ -493,6 +522,7 @@ function viewInsumos(){
 
 function viewAjustes(){
   const S=db.settings;const setS=(k,num)=>on(change(v=>{S[k]=num?N(v):v}));
+  const openCI=on(()=>ciModal('Costos indirectos generales',S.ci,ci=>{if(ci){S.ci=ci;S.indirectos=ciSum(ci)}else{delete S.ci}save();render();toast(ci?'Indirectos generales: '+fm(ciSum(ci))+' %':'Desglose quitado')}));
   return `<div class="bar"><div class="grow"><h1>Ajustes</h1><div class="muted">Datos que aparecen en los documentos impresos y valores por defecto.</div></div></div>
   <div class="panel"><div class="panel-h"><h2>Empresa u oferente</h2></div><div class="form">
     <div class="field"><label for="s-e">Nombre / razón social</label><input id="s-e" class="in" value="${esc(S.empresa)}" data-v="${setS('empresa')}"></div>
@@ -500,7 +530,9 @@ function viewAjustes(){
     <div class="field"><label for="s-c">Ciudad</label><input id="s-c" class="in" value="${esc(S.ciudad)}" data-v="${setS('ciudad')}"></div>
   </div></div>
   <div class="panel"><div class="panel-h"><h2>Valores de cálculo</h2></div><div class="form">
-    <div class="field"><label for="s-i">Indirectos y utilidad %</label><input id="s-i" class="in" inputmode="decimal" value="${fm(N(S.indirectos))}" data-v="${setS('indirectos',1)}"></div>
+    <div class="field"><label for="s-i">Indirectos y utilidad %</label><div class="combo">${S.ci
+      ?`<input id="s-i" class="in" readonly value="${fm(N(S.indirectos))}" data-c="${openCI}">`
+      :`<input id="s-i" class="in" inputmode="decimal" value="${fm(N(S.indirectos))}" data-v="${setS('indirectos',1)}">`}<button class="btn" data-c="${openCI}">Desglose</button></div></div>
     <div class="field"><label for="s-h">Herramienta menor % de M.O.</label><input id="s-h" class="in" inputmode="decimal" value="${fm(N(S.herramienta))}" data-v="${setS('herramienta',1)}"></div>
     <div class="field"><label for="s-v">IVA %</label><input id="s-v" class="in" inputmode="decimal" value="${fm(N(S.iva))}" data-v="${setS('iva',1)}"></div>
   </div></div>
@@ -553,6 +585,10 @@ function headHTML(title,p){
   ${p?`<div class="pm"><b>Proyecto:</b><span>${esc(p.nombre)}</span><b>Cliente:</b><span>${esc(p.cliente)}</span><b>Ubicación:</b><span>${esc(p.ubicacion)}</span><b>Oferente:</b><span>${esc(S.empresa)}</span></div>`:''}`;
 }
 const signHTML=()=>{const S=db.settings;return `<div class="sign"><div>${esc(S.responsable||'Responsable técnico')}<br>${esc(S.empresa||'')}</div></div>`};
+function ciHTML(ci){
+  if(!ci)return '';const it=CI_ITEMS.filter(([k])=>N(ci[k]));
+  return `<table class="p" style="width:60%;margin-top:12px"><thead><tr><th>Desglose de costos indirectos</th><th class="num">%</th></tr></thead><tbody>${it.map(([k,l])=>`<tr><td>${esc(l)}</td><td class="num">${fm(N(ci[k]))}</td></tr>`).join('')}<tr class="sub"><td>Total</td><td class="num">${fm(ciSum(ci))}</td></tr></tbody></table>`;
+}
 function printPres(p){
   const c=calcPres(p);
   const rows=c.rows.map(r=>r.isG?`<tr class="g"><td></td><td colspan="5">${esc(r.i.grupo)}</td><td class="num">${fm(r.tot)}</td></tr>`
@@ -560,7 +596,7 @@ function printPres(p){
   doPrint(`<div class="pg">${headHTML('Presupuesto referencial',p)}
   <table class="p"><thead><tr><th class="num">N°</th><th>Código</th><th>Descripción</th><th>Unidad</th><th class="num">Cantidad</th><th class="num">P. unitario</th><th class="num">Total</th></tr></thead><tbody>${rows}</tbody></table>
   <table class="ptot"><tr><td>Subtotal</td><td class="num">${money(c.sub)}</td></tr><tr><td>IVA ${fm(c.ivaP)} %</td><td class="num">${money(c.iva)}</td></tr><tr><td><b>Total</b></td><td class="num"><b>${money(c.total)}</b></td></tr></table>
-  <div class="pnote">Son: ${esc(enLetras(c.total))}. Precios con ${fm(c.ind)} % de costos indirectos y utilidad.</div>${signHTML()}</div>`);
+  <div class="pnote">Son: ${esc(enLetras(c.total))}. Precios con ${fm(c.ind)} % de costos indirectos y utilidad.</div>${ciHTML(ciOf(p))}${signHTML()}</div>`);
 }
 function printAPUs(p){
   const ids=[];for(const i of p.items)if(i.rubroId&&!ids.includes(i.rubroId))ids.push(i.rubroId);

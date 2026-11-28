@@ -1,5 +1,5 @@
 // Caché sin conexión. Cambia VERSION al publicar cambios.
-const VERSION = 'presupuestos-v1';
+const VERSION = 'presupuestos-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
