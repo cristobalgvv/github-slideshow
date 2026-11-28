@@ -453,7 +453,7 @@ function render(){
   H=new Map();
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===st.tab?'page':'false'));
   let h='';
-  if(st.tab==='pres')h=st.presId?(st.sub==='fp'?viewFP():st.sub==='crono'?viewCrono():st.sub==='ins'?viewInsP():viewPres()):viewPresList();
+  if(st.tab==='pres')h=st.presId?(st.sub==='fp'?viewFP():st.sub==='crono'?viewCrono():st.sub==='ins'?viewInsP():st.sub==='vae'?viewVAE():viewPres()):viewPresList();
   else if(st.tab==='rubros')h=st.rubroId?viewRubro():viewRubroList();
   else if(st.tab==='insumos')h=viewInsumos();
   else h=viewAjustes();
@@ -509,6 +509,7 @@ function viewPres(){
       <button class="btn" data-c="${on(()=>{st.sub='fp';render();scrollTo(0,0)})}">Fórmula polinómica</button>
       <button class="btn" data-c="${on(()=>{st.sub='crono';render();scrollTo(0,0)})}">Cronograma</button>
       <button class="btn" data-c="${on(()=>{st.sub='ins';render();scrollTo(0,0)})}">Insumos e incidencias</button>
+      <button class="btn" data-c="${on(()=>{st.sub='vae';render();scrollTo(0,0)})}">VAE y CPC</button>
       <button class="btn" data-c="${on(()=>exportCSV(p))}">Excel (CSV)</button>
       <button class="btn" data-c="${on(()=>{const cp=JSON.parse(JSON.stringify(p));cp.id=uid();cp.ejemplo=false;cp.nombre=p.nombre+' (copia)';cp.fecha=today();cp.items.forEach(i=>i.id=uid());db.presupuestos.push(cp);save();st.presId=cp.id;render();toast('Presupuesto duplicado')})}">Duplicar</button>
       <button class="btn danger" data-c="${on(()=>ask('¿Eliminar «'+p.nombre+'»?','Eliminar',()=>{db.presupuestos=db.presupuestos.filter(x=>x!==p);save();st.presId=null;render();toast('Presupuesto eliminado')}))}">Eliminar</button>
@@ -726,6 +727,82 @@ function exportInsCSV(p){
   L.push(['INCIDENCIAS'],['Componente','Valor','Coeficiente']);x.inc.forEach(o=>L.push([o.k,n(o.v),n(o.coef,4)]));L.push(['Total',n(x.total),'1,0000']);
   giveFile('insumos-'+slug(p.nombre)+'.csv','\ufeff'+L.map(r=>r.map(q).join(';')).join('\r\n'),'text/csv');
 }
+/* ---------- VAE (valor agregado ecuatoriano) y CPC, método PUNIS ---------- */
+const vaeDef=k=>N(db.settings[k]!=null?db.settings[k]:{vaeMO:38.09,vaeEQ:40,vaeHM:40}[k]);
+function insVae(it,kind){if(it&&it.vae!=null&&it.vae!=='')return {v:N(it.vae),def:false};if(kind==='mo')return {v:vaeDef('vaeMO'),def:true};if(kind==='eq'||kind==='tr')return {v:vaeDef('vaeEQ'),def:true};return {v:0,def:true,falta:true}}
+function calcVAE(r,c){
+  c=c||calcRubro(r);const cd=c.cd;const L=[];
+  const push=(desc,kind,D,it)=>{if(!D)return;const iv=insVae(it,kind),peso=cd?r5(D/cd):0;L.push({desc,kind,D,it,peso,cpc:it&&it.cpc||'',tipo:it&&it.cpcT||'',vae:iv.v,def:iv.def,falta:iv.falta,aporte:r5(peso*iv.v/100)})};
+  push('Herramienta menor','hm',c.herr,{vae:vaeDef('vaeHM')});
+  c.eq.forEach(x=>push(x.it?x.it.desc:'—','eq',x.D,x.it));
+  c.mo.forEach(x=>push(x.it?x.it.desc:'—','mo',x.D,x.it));
+  c.mat.forEach(x=>push(x.it?x.it.desc:'—','mat',x.D,x.it));
+  c.trAuto.forEach(x=>push('Transporte · '+x.it.desc,'tr',x.D,{vae:vaeDef('vaeEQ')}));
+  c.tr.forEach(x=>push(x.it?x.it.desc:'—','tr',x.D,x.it));
+  const tot=Math.round(L.reduce((a,x)=>a+x.aporte,0)*10000)/10000;
+  return {lines:L,vae:tot*100,peso:Math.round(L.reduce((a,x)=>a+x.peso,0)*10000)/10000,faltan:L.filter(x=>x.falta).length};
+}
+function calcVAEPres(p){
+  const pres=calcPres(p),ind=presInd(p),ci=ciOf(p),cache={};let sum=0,tot=0;const faltan=new Set();
+  const rows=pres.rows.map(row=>{if(row.isG||!row.r)return row;const v=cache[row.r.id]||(cache[row.r.id]=calcVAE(row.r,calcRubro(row.r,ind,ci)));
+    v.lines.forEach(l=>{if(l.falta&&l.it&&l.it.id)faltan.add(l.it.id)});sum+=row.tot*v.vae;tot+=row.tot;return {...row,v}});
+  return {rows,vae:tot?sum/tot:0,tot:r2(tot),faltan:[...faltan].map(id=>byId('materiales',id)).filter(Boolean)};
+}
+let CPC=null,cpcLoading=null;
+function loadCPC(){if(CPC)return Promise.resolve(CPC);if(!cpcLoading)cpcLoading=fetch('bases/cpc.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>CPC=d).catch(e=>{cpcLoading=null;throw e});return cpcLoading}
+const firstWords=t=>(String(t||'').split(/[\s,.;:()\-\/]+/).find(w=>w.length>3)||'');
+function cpcPicker(title,initial,onPick){
+  let q=initial||'',state=CPC?'ok':'loading';
+  const draw=()=>{
+    let list=[];
+    if(state==='ok'&&q.trim()){const toks=norm(q).split(/\s+/).filter(Boolean);
+      for(const r of CPC){const d=norm(r[2]);if(toks.every(t=>d.includes(t)||r[0].startsWith(t))){list.push(r);if(list.length>=200)break}}}
+    return `<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-h"><h2 style="flex:1">${esc(title)}</h2><button class="icon-btn" aria-label="Cerrar" data-c="${on(closeModal)}">✕</button></div>
+      <div style="padding:12px 16px;border-bottom:1px solid var(--line)"><div class="search">${ICON_SEARCH}<input id="cpc-q" class="in" placeholder="Busca por descripción o código CPC" value="${esc(q)}" autocomplete="off" data-i="${on(v=>{q=v;const pos=v.length;drawModal();const el=document.getElementById('cpc-q');el.focus();el.setSelectionRange(pos,pos)})}"></div></div>
+      <div class="sheet-b"><div class="list">${state==='loading'?'<div class="empty">Cargando el catálogo CPC (30.000 productos)…</div>':state==='err'?'<div class="empty">No se pudo cargar el catálogo CPC. Revisa la conexión.</div>'
+        :!q.trim()?'<div class="empty">Escribe parte de la descripción, por ejemplo «cemento portland» o «tubo pvc».</div>'
+        :list.map(r=>`<button class="row" data-c="${on(()=>{closeModal();onPick({cpc:r[0],tipo:r[1],desc:r[2],vae:r[3]})})}"><span><span class="t1">${esc(r[2])}</span><br><span class="t2"><span class="code">${esc(r[0])}</span> · ${esc(r[1])}</span></span><span class="amt">${fm(r[3])} %</span></button>`).join('')||'<div class="empty">Sin resultados. Prueba con menos palabras.</div>'}
+        ${list.length>=200?'<div class="empty">Se muestran los primeros 200. Agrega más palabras para afinar.</div>':''}</div></div></div>`;
+  };
+  openModal(draw);
+  if(!CPC)loadCPC().then(()=>{state='ok';if(modalRender===draw)drawModal()},()=>{state='err';if(modalRender===draw)drawModal()});
+}
+function vaeTable(v,print){
+  const cls=print?'p':'t',lab={hm:'Equipo',eq:'Equipo',mo:'Mano de obra',mat:'Material',tr:'Transporte'};
+  const body=v.lines.map(l=>`<tr><td class="desc">${esc(l.desc)}${!print&&l.falta?' <span class="pill warn">sin VAE</span>':''}</td><td>${lab[l.kind]}</td><td class="num">${fm(l.peso,5)}</td><td>${esc(l.cpc)}</td><td>${esc(l.tipo)}</td><td class="num">${fm(l.vae)}${!print&&l.def&&!l.falta?' <span class="muted">*</span>':''}</td><td class="num">${fm(l.aporte,5)}</td></tr>`).join('');
+  const foot=`<tr class="sub"><td colspan="2">Total</td><td class="num">${fm(v.peso,4)}</td><td></td><td></td><td></td><td class="num">${fm(v.vae/100,4)}</td></tr>`;
+  const t=`<table class="${cls}"><thead><tr><th>Componente</th><th>Tipo</th><th class="num">Peso</th><th>CPC</th><th>NP/EP/ND</th><th class="num">VAE %</th><th class="num">Aporte</th></tr></thead><tbody>${body}${print?foot:''}</tbody>${print?'':`<tfoot>${foot}</tfoot>`}</table>`;
+  return print?t:`<div class="tbl">${t}</div>`;
+}
+function viewVAE(){
+  const p=byId('presupuestos',st.presId);if(!p){st.sub=null;return viewPresList()}
+  const x=calcVAEPres(p);
+  return `<div><button class="back" data-c="${on(()=>{st.sub=null;render()})}">‹ ${esc(p.nombre||'Presupuesto')}</button></div>
+  <div class="bar"><div class="grow"><h1>VAE y CPC</h1><div class="muted">Valor agregado ecuatoriano de cada rubro y de la oferta</div></div>
+    <div class="actions"><button class="btn" data-c="${on(()=>printVAE(p))}">Imprimir / PDF</button><button class="btn" data-c="${on(()=>exportVAECSV(p))}">Excel (CSV)</button></div></div>
+  <div class="kpis panel" style="border-radius:var(--r)"><div class="kpi main"><span>VAE de la oferta</span><b>${fm(x.vae)} %</b></div><div class="kpi"><span>Presupuesto sin IVA</span><b>${money(x.tot)}</b></div><div class="kpi"><span>Materiales sin VAE</span><b>${x.faltan.length}</b></div></div>
+  ${x.faltan.length?`<div class="banner">${x.faltan.length} material${x.faltan.length>1?'es no tienen':' no tiene'} CPC ni VAE asignado y cuenta${x.faltan.length>1?'n':''} con 0 %: ${x.faltan.slice(0,6).map(m=>`<a class="link" data-c="${on(()=>cpcPicker('CPC para «'+m.desc+'»',firstWords(m.desc),o=>{m.cpc=o.cpc;m.cpcT=o.tipo;m.vae=o.vae;save();render();toast('CPC asignado')}))}">${esc(m.desc)}</a>`).join(', ')}${x.faltan.length>6?'…':''}. Tócalos para buscar su CPC.</div>`:''}
+  <div class="panel"><div class="tbl"><table class="t"><thead><tr><th>N°</th><th>Código</th><th>Descripción</th><th>Unidad</th><th>CPC del rubro</th><th class="num">Total</th><th class="num">VAE %</th></tr></thead><tbody>
+  ${x.rows.map(r=>r.isG?`<tr class="group"><td></td><td colspan="6">${esc(r.i.grupo)}</td></tr>`:!r.r?'':`<tr><td class="num muted">${r.n}</td><td class="code">${esc(r.r.cod)}</td>
+    <td class="desc"><a class="link" data-c="${on(()=>{st.from={tab:'pres',presId:p.id,sub:'vae'};st.tab='rubros';st.rubroId=r.r.id;st.sub=null;render();scrollTo(0,0)})}">${esc(r.r.desc)}</a></td><td>${esc(r.r.unidad)}</td>
+    <td><a class="link" data-c="${on(()=>cpcPicker('CPC del rubro',firstWords(r.r.desc),o=>{r.r.cpc=o.cpc;save();render();toast('CPC asignado al rubro')}))}">${esc(r.r.cpc||'Asignar')}</a></td>
+    <td class="num">${fm(r.tot)}</td><td class="num"><b>${fm(r.v.vae)}</b>${r.v.faltan?' <span class="pill warn">'+r.v.faltan+'</span>':''}</td></tr>`).join('')}</tbody>
+  <tfoot><tr><td colspan="5">VAE ponderado de la oferta</td><td class="num">${fm(x.tot)}</td><td class="num">${fm(x.vae)} %</td></tr></tfoot></table></div></div>
+  <p class="note">VAE del rubro = Σ (costo del componente ÷ costo directo del rubro) × VAE del componente, con pesos y aportes a 5 decimales, como en PUNIS. El VAE de la oferta pondera cada rubro por su valor. Los valores con * usan el VAE por defecto de Ajustes (mano de obra ${fm(vaeDef('vaeMO'))} %, equipo ${fm(vaeDef('vaeEQ'))} %). Toca un rubro para ver el desglose de su VAE.</p>`;
+}
+function printVAE(p){
+  const x=calcVAEPres(p);
+  doPrint(`<div class="pg">${headHTML('Valor agregado ecuatoriano por rubro',p)}<table class="p"><thead><tr><th class="num">N°</th><th>Código</th><th>Descripción</th><th>Unidad</th><th>CPC</th><th class="num">Total</th><th class="num">VAE %</th></tr></thead><tbody>
+  ${x.rows.map(r=>r.isG?`<tr class="g"><td></td><td colspan="6">${esc(r.i.grupo)}</td></tr>`:!r.r?'':`<tr><td class="num">${r.n}</td><td>${esc(r.r.cod)}</td><td>${esc(r.r.desc)}</td><td>${esc(r.r.unidad)}</td><td>${esc(r.r.cpc||'')}</td><td class="num">${fm(r.tot)}</td><td class="num">${fm(r.v.vae)}</td></tr>`).join('')}
+  <tr class="sub"><td colspan="5">VAE ponderado de la oferta</td><td class="num">${fm(x.tot)}</td><td class="num">${fm(x.vae)}</td></tr></tbody></table>${signHTML()}</div>`);
+}
+function exportVAECSV(p){
+  const x=calcVAEPres(p),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',n=(v,d=2)=>fm(v,d).replace(/\./g,'');
+  const L=[['Proyecto',p.nombre],[],['N°','Código','Descripción','Unidad','CPC','Cantidad','P. unitario','Total','VAE %']];
+  x.rows.forEach(r=>{if(r.isG)L.push(['','',r.i.grupo.toUpperCase()]);else if(r.r)L.push([r.n,r.r.cod,r.r.desc,r.r.unidad,r.r.cpc||'',n(N(r.i.cant)),n(r.pu),n(r.tot),n(r.v.vae)])});
+  L.push([],['','','VAE ponderado de la oferta','','','','',n(x.tot),n(x.vae)]);
+  giveFile('vae-'+slug(p.nombre)+'.csv','\ufeff'+L.map(r=>r.map(q).join(';')).join('\r\n'),'text/csv');
+}
 function newRubroObj(desc){return {id:uid(),cod:nextCode('rubros','R'),desc:desc||'Nuevo rubro',unidad:'u',rend:1,eq:[],mo:[],mat:[],tr:[],esp:''}}
 function viewRubroList(){
   const q=st.qR.toLowerCase();
@@ -744,7 +821,7 @@ function viewRubro(){
   const fromP=st.from&&st.from.presId?byId('presupuestos',st.from.presId):null;
   const c=fromP?calcRubro(r,presInd(fromP),ciOf(fromP)):calcRubro(r);
   const set=k=>on(change(v=>{r[k]=v}));
-  const goBack=on(()=>{if(st.from){st.tab=st.from.tab;st.presId=st.from.presId;st.from=null}st.rubroId=null;render()});
+  const goBack=on(()=>{if(st.from){st.tab=st.from.tab;st.presId=st.from.presId;st.sub=st.from.sub||null;st.from=null}st.rubroId=null;render()});
   const sec=(s,title,head)=>{
     const col=SEC[s];const hasR=s==='eq'||s==='mo';
     const lines=c[s].map((x,idx)=>`<tr><td class="desc">${x.it?esc(x.it.desc):'<span class="muted">Insumo eliminado</span>'}${s==='mat'||s==='tr'?` <span class="muted">(${esc(x.it?x.it.unidad:'')})</span>`:''}</td>
@@ -792,6 +869,7 @@ function viewRubro(){
     <span class="k">Costo total del rubro</span><span class="v">${fm(c.total,5)}</span>
     <span class="k grand">Precio unitario</span><span class="v grand">${money(c.pu)}</span>
   </div></div>
+  ${(()=>{const v=calcVAE(r,c);return `<details class="panel"><summary class="panel-h" style="cursor:pointer"><h2>VAE del rubro</h2><span><b>${fm(v.vae)} %</b>${v.faltan?` <span class="pill warn">${v.faltan} sin VAE</span>`:''}</span></summary>${vaeTable(v)}</details>`})()}
   <p class="note">El precio no incluye IVA. Cambiar una tarifa o precio aquí actualiza ese insumo en todos los rubros y presupuestos.${fromP?' Indirectos tomados del presupuesto «'+esc(fromP.nombre)+'».':''}</p>`;
 }
 function addLine(r,s){
@@ -812,6 +890,8 @@ function viewInsumos(){
     <td style="width:110px">${T.fixedUnit?'<span class="muted">hora</span>':`<input class="cell" list="units2" aria-label="Unidad" value="${esc(x.unidad)}" data-v="${on(change(v=>{x.unidad=v}))}">`}</td>
     <td style="width:130px"><input class="cell n" inputmode="decimal" aria-label="${esc(T.precio)}" value="${fm(N(x.precio),N(x.precio)%0.01?4:2)}" data-v="${on(change(v=>{x.precio=N(v)}))}"></td>
     ${col==='materiales'?`<td style="width:120px"><input class="cell n" inputmode="decimal" aria-label="Transporte por unidad" value="${N(x.transp)?fm(N(x.transp),4):''}" placeholder="—" data-v="${on(change(v=>{const t=N(v);if(t)x.transp=t;else delete x.transp}))}"></td>`:''}
+    <td style="white-space:nowrap"><a class="link code" data-c="${on(()=>cpcPicker('CPC para «'+x.desc+'»',firstWords(x.desc),o=>{x.cpc=o.cpc;x.cpcT=o.tipo;x.vae=o.vae;save();render();toast('CPC asignado')}))}">${esc(x.cpc||'Asignar')}</a>${x.cpcT?' <span class="muted" style="font-size:.75rem">'+esc(x.cpcT)+'</span>':''}</td>
+    <td style="width:96px"><input class="cell n" inputmode="decimal" aria-label="VAE %" value="${x.vae!=null&&x.vae!==''?fm(N(x.vae)):''}" placeholder="${col==='manoObra'?fm(vaeDef('vaeMO')):col==='materiales'?'—':fm(vaeDef('vaeEQ'))}" data-v="${on(change(v=>{if(v.trim()==='')delete x.vae;else x.vae=N(v)}))}"></td>
     <td class="num muted">${n?n+' rubro'+(n>1?'s':''):'—'}</td>
     <td><button class="icon-btn del" aria-label="Eliminar" data-c="${on(()=>{if(n){toast('Está en '+n+' rubro'+(n>1?'s':'')+'. Quítalo de ellos antes de eliminarlo.');return}ask('¿Eliminar «'+x.desc+'»?','Eliminar',()=>{db[col]=db[col].filter(y=>y!==x);save();render()})})}">✕</button></td></tr>`}).join('');
   return `<div class="bar"><div class="grow"><h1>Insumos</h1><div class="muted">Precios base. Al cambiarlos se recalculan rubros y presupuestos.</div></div>
@@ -819,7 +899,7 @@ function viewInsumos(){
   <div class="seg" role="group" aria-label="Tipo de insumo">${Object.keys(TIPO).map(k=>`<button aria-pressed="${k===col}" data-c="${on(()=>{st.insTipo=k;render()})}">${TIPO[k].label} <span class="muted">${db[k].length}</span></button>`).join('')}</div>
  <div class="bar">${baseSelect('fb-i',st.fbI,v=>{st.fbI=v;render()})}<div class="search">${ICON_SEARCH}<input class="in" id="q-i" placeholder="Buscar en ${esc(T.label.toLowerCase())}" value="${esc(st.qI)}" data-i="${on(v=>{st.qI=v;const pos=v.length;render();const el=document.getElementById('q-i');el.focus();el.setSelectionRange(pos,pos)})}"></div></div>
   <datalist id="units2">${['u','m','m2','m3','kg','lb','qq','saco','galón','litro','m3-km','km','viaje','global','rollo','plancha','par'].map(u=>`<option value="${u}">`).join('')}</datalist>
-  <div class="panel"><div class="tbl"><table class="t"><thead><tr><th>Código</th><th>Descripción</th>${col==='manoObra'?'<th>Categoría</th>':''}<th>Unidad</th><th class="num">${esc(T.precio)}</th>${col==='materiales'?'<th class="num">Transp. $/u</th>':''}<th class="num">Uso</th><th></th></tr></thead>
+  <div class="panel"><div class="tbl"><table class="t"><thead><tr><th>Código</th><th>Descripción</th>${col==='manoObra'?'<th>Categoría</th>':''}<th>Unidad</th><th class="num">${esc(T.precio)}</th>${col==='materiales'?'<th class="num">Transp. $/u</th>':''}<th>CPC</th><th class="num">VAE %</th><th class="num">Uso</th><th></th></tr></thead>
   <tbody>${rows||`<tr><td colspan="8" class="empty">Sin ${esc(T.label.toLowerCase())}.</td></tr>`}</tbody></table></div>${all.length>list.length?`<div class="empty">Se muestran ${list.length} de ${all.length}. Usa el buscador para ver el resto.</div>`:''}</div>
   ${col==='manoObra'?'<p class="note">Los jornales son costo por hora. Actualízalos con la tabla salarial vigente de la Contraloría.</p>':''}${col==='materiales'?'<p class="note">Transp. $/u es la tarifa de transporte por unidad del material. Se suma sola en la sección Transporte de cada rubro que use ese material.</p>':''}`;
 }
@@ -838,6 +918,9 @@ function viewAjustes(){
       ?`<input id="s-i" class="in" readonly value="${fm(N(S.indirectos))}" data-c="${openCI}">`
       :`<input id="s-i" class="in" inputmode="decimal" value="${fm(N(S.indirectos))}" data-v="${setS('indirectos',1)}">`}<button class="btn" data-c="${openCI}">Desglose</button></div></div>
     <div class="field"><label for="s-h">Herramienta menor % de M.O.</label><input id="s-h" class="in" inputmode="decimal" value="${fm(N(S.herramienta))}" data-v="${setS('herramienta',1)}"></div>
+    <div class="field"><label for="s-vm">VAE mano de obra % (por defecto)</label><input id="s-vm" class="in" inputmode="decimal" value="${fm(vaeDef('vaeMO'))}" data-v="${setS('vaeMO',1)}"></div>
+    <div class="field"><label for="s-ve">VAE equipo y transporte % (por defecto)</label><input id="s-ve" class="in" inputmode="decimal" value="${fm(vaeDef('vaeEQ'))}" data-v="${setS('vaeEQ',1)}"></div>
+    <div class="field"><label for="s-vh">VAE herramienta menor %</label><input id="s-vh" class="in" inputmode="decimal" value="${fm(vaeDef('vaeHM'))}" data-v="${setS('vaeHM',1)}"></div>
     <div class="field"><label for="s-v">IVA %</label><input id="s-v" class="in" inputmode="decimal" value="${fm(N(S.iva))}" data-v="${setS('iva',1)}"></div>
   </div></div>
   <div class="panel" id="bases"><div class="panel-h"><h2>Bases de datos de precios</h2><span class="muted" style="font-size:.85rem">${Object.keys(db.bases).length} de ${BASES.length} cargadas</span></div>
